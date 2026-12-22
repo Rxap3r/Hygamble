@@ -130,7 +130,7 @@ final class HygambleCommand {
 			String player = Minecraft.getInstance().getUser().getName();
 			String line = template.replace("%s", player);
 			DropEvent event = DropParser.parse(line, player, List.of()).orElseThrow();
-			HygambleClient.hud().enqueue(event, Component.literal("[Hygamble test] " + line).withColor(event.color()));
+			HygambleClient.hud().preview(event, Component.literal("[Hygamble test] " + line).withColor(event.color()));
 			return 1;
 		});
 	}

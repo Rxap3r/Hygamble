@@ -5,7 +5,7 @@ public enum ItemMode {
 	/** Follow the general settings. */
 	AUTO("Default"),
 	OFF("Off"),
-	REEL("Reel"),
+	REEL("Quick reel"),
 	SLOTS("Slot machine");
 
 	public final String title;

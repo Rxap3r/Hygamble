@@ -34,11 +34,11 @@ final class SettingsPage extends MenuPage {
 		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Confetti and glow", "Extra confetti, coins and glowing edges for the rarest drops.",
 				() -> config.effects, () -> config.effects = !config.effects), y);
 		if (!compact()) y[0] = 107;
-		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Size", this::sizeHelp, () -> SIZES[size()], d -> setSize(size() + d)), y);
-		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Length", () -> "How long the slot machine spins. The reel and dice are shorter.",
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Animation size", this::sizeHelp, () -> SIZES[size()], d -> setSize(size() + d)), y);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Animation length", () -> "How long the slot machine spins. The quick reel and dice are shorter.",
 				() -> String.format(Locale.ROOT, "%.1f s", config.spinMillis / 1000.0),
 				d -> config.spinMillis = 1500 + Math.floorMod((config.spinMillis - 1500) / 500 + d, 14) * 500), y);
-		row(SettingRow.action(left + 7, y[0], rowWidth(), "Position", () -> "Drag the animation where you want it and scroll to resize.",
+		row(SettingRow.action(left + 7, y[0], rowWidth(), "Animation position", () -> "Drag the animation where you want it and scroll to resize.",
 				() -> "Move...", () -> Minecraft.getInstance().gui.setScreen(new MoveScreen())), y);
 		if (!compact()) y[0] = 175;
 		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Sounds", "Sounds made by this mod.",

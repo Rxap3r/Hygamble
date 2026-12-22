@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -118,8 +119,13 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.clickScreenButton("Rare drops: All");
 			check(context.computeOnClient(c -> config().drops && config().minDropTier == 1), "the level did not go up");
 			context.runOnClient(c -> config().minDropTier = 0);
+			context.runOnClient(c -> config().customDrops.getLast().oneIn = 1_000_000);
+			context.runOnClient(c -> config().customDrops.getLast().name = "Extraordinarily Suspicious Pebble");
 			shot(context, "My drops", "8_custom");
-			context.clickScreenButton("Reel");
+			context.getInput().setCursorPos(560, 190);
+			context.waitTicks(2);
+			context.takeScreenshot("8_custom_help");
+			context.clickScreenButton("Shows: Quick reel");
 			check(context.computeOnClient(c -> config().customDrops.getFirst().slots), "style button did nothing");
 			context.clickScreenButton("New drop...");
 			context.getInput().setCursorPos(427, 148);
@@ -158,7 +164,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.clickScreenButton("Default");
 			context.clickScreenButton("Off");
-			context.clickScreenButton("Reel");
+			context.clickScreenButton("Quick reel");
 			context.waitTicks(2);
 			context.takeScreenshot("8_items_search");
 			check(context.computeOnClient(c -> config().mode("Necron's Handle")) == ItemMode.SLOTS, "item button did nothing");
@@ -181,7 +187,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 			play(context, "Slots", "Spin", "10_neon_slots");
 
 			context.clickScreenButton("Settings");
-			context.clickScreenButton("Position: Move...");
+			context.clickScreenButton("Animation position: Move...");
 			context.waitTicks(30);
 			context.getInput().setCursorPos(400, 200);
 			context.getInput().holdMouse(0);
@@ -200,8 +206,8 @@ public class HygambleGameTest implements FabricClientGameTest {
 			// The small display leaves the screen alone but still keeps the secret.
 			context.runOnClient(c -> HygambleClient.openCasino());
 			context.clickScreenButton("Settings");
-			context.clickScreenButton("Size: Full screen");
-			context.clickScreenButton("Size: Big");
+			context.clickScreenButton("Animation size: Full screen");
+			context.clickScreenButton("Animation size: Big");
 			check(context.computeOnClient(c -> config().small), "the small display did not turn on");
 			context.setScreen(() -> null);
 			int known = context.computeOnClient(c -> config().history.size());
@@ -232,10 +238,15 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
 			context.setScreen(() -> null);
 
-			context.getInput().pressKey(InputConstants.KEY_T);
-			context.waitForScreen(ChatScreen.class);
-			context.getInput().typeChars("/hygamble");
-			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			int remembered = context.computeOnClient(c -> config().history.size());
+			int spins = context.computeOnClient(c -> config().realSpins);
+			command(context, "/hygamble test reel");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
+			check(context.computeOnClient(c -> config().history.size() == remembered && config().realSpins == spins),
+					"a test drop was counted as a real one");
+
+			command(context, "/hygamble");
 			context.waitForScreen(CasinoScreen.class);
 			context.waitTicks(5);
 			context.waitForScreen(CasinoScreen.class);
@@ -423,6 +434,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 	private static void play(ClientGameTestContext context, String tab, String button, String screenshot) {
 		if (!tab.equals("Dice")) context.clickScreenButton(tab);
 		context.waitTicks(2);
+		layout(context, tab);
 		context.clickScreenButton(button);
 		context.waitTicks(20);
 		context.takeScreenshot(screenshot + "_spinning");
@@ -436,7 +448,39 @@ public class HygambleGameTest implements FabricClientGameTest {
 	private static void shot(ClientGameTestContext context, String tab, String screenshot) {
 		context.clickScreenButton(tab);
 		context.waitTicks(3);
+		layout(context, tab);
 		context.takeScreenshot(screenshot);
+	}
+
+	/** Buttons are pressed by name above, which also works for ones nobody can see. So their places are checked too. */
+	private static void layout(ClientGameTestContext context, String page) {
+		String problem = context.computeOnClient(c -> {
+			var screen = c.gui.screen();
+			List<AbstractWidget> seen = new ArrayList<>();
+			for (var child : screen.children()) {
+				if (!(child instanceof AbstractWidget w) || !w.visible) continue;
+				String name = w.getMessage().getString();
+				if (w.getX() < 0 || w.getY() < 0 || w.getRight() > screen.width || w.getBottom() > screen.height) {
+					return name + " is off the screen";
+				}
+				for (AbstractWidget other : seen) {
+					if (w.getX() < other.getRight() && other.getX() < w.getRight()
+							&& w.getY() < other.getBottom() && other.getY() < w.getBottom()) {
+						return name + " covers " + other.getMessage().getString();
+					}
+				}
+				seen.add(w);
+			}
+			return "";
+		});
+		check(problem.isEmpty(), page + ": " + problem);
+	}
+
+	private static void command(ClientGameTestContext context, String text) {
+		context.getInput().pressKey(InputConstants.KEY_T);
+		context.waitForScreen(ChatScreen.class);
+		context.getInput().typeChars(text);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
 	}
 
 	private static void send(TestSingleplayerContext world, String text) {

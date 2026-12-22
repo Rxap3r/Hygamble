@@ -35,8 +35,8 @@ final class NewDropPage extends MenuPage {
 				() -> String.format("1 in %,d", draft.oneIn), d -> draft.oneIn = step(ODDS, draft.oneIn, d)), y);
 		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Colour", () -> "Colour of its name and the light behind it.",
 				() -> COLOR_NAMES[indexOf(COLORS, draft.color)], d -> draft.color = step(COLORS, draft.color, d)), y);
-		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Animation", () -> "The quick card reel or the big slot machine.",
-				() -> draft.slots ? "Slot machine" : "Reel", d -> draft.slots = !draft.slots), y);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Animation", () -> animationHelp(draft.slots),
+				() -> animationName(draft.slots), d -> draft.slots = !draft.slots), y);
 
 		Button create = menu.button(width / 2 - 102, height - 48, 100, "Create", false, b -> {
 			draft.name = draft.name.strip();

@@ -29,6 +29,7 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | Unknown chat lines are only collected and copied by hand | Nothing leaves the computer by itself |
 | 2026-12-22 | The command is `/hygamble`; previews are named after what they show (`reel`, `slots`) | `/gamble` was too generic, "common" was unclear |
 | 2026-12-22 | Items passing by come from the same source as the drop | Items that can't drop there are confusing |
+| 2026-12-22 | Test spins never count in the history or statistics | They are not real drops |
 | 2026-12-22 | MIT license | Free to use, change and share |
 | 2026-12-22 | Test builds come from a "Build and test" run started by hand | They can be downloaded without a release |
 

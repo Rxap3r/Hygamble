@@ -23,7 +23,7 @@ final class MissedPage extends MenuPage {
 		copy = menu.button(width / 2 - 104, height - 48, 100, "Copy all", false, b -> {
 			Minecraft.getInstance().keyboardHandler.setClipboard(String.join("\n", config.unrecognised));
 			b.setMessage(Component.literal("Copied"));
-		});
+		}).help("Copies every line on this list, to paste it somewhere else.");
 		clear = menu.button(width / 2 + 4, height - 48, 100, sure ? "Sure?" : "Clear list", sure, b -> {
 			if (sure) {
 				config.unrecognised.clear();
@@ -32,7 +32,7 @@ final class MissedPage extends MenuPage {
 			}
 			sure = !sure;
 			menu.refresh();
-		});
+		}).help(sure ? "Click again to empty the list for good." : "Empties this list. You are asked once more.");
 		tick();
 	}
 

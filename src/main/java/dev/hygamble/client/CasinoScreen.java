@@ -114,7 +114,7 @@ public final class CasinoScreen extends Screen {
 		removeWidget(button);
 	}
 
-	Button button(int x, int y, int width, String label, boolean selected, Button.OnPress press) {
+	ThemedButton button(int x, int y, int width, String label, boolean selected, Button.OnPress press) {
 		return addRenderableWidget(new ThemedButton(x, y, width, label, selected, press));
 	}
 
@@ -141,14 +141,13 @@ public final class CasinoScreen extends Screen {
 		if (text == null) return;
 		for (SettingRow row : content.rows) if (row.isHoveredOrFocused()) text = row.help();
 		for (SettingRow row : content.rows) if (row.isHovered()) text = row.help();
+		for (var child : children()) {
+			if (child instanceof ThemedButton button && button.isHovered() && button.help() != null) text = button.help();
+		}
 		graphics.fill(left + 7, height - 26, right - 7, height - 25, line());
-		// Shrink long lines on narrow windows.
-		float size = Math.min(1, (right - left - 18F) / Math.max(1, font.width(text)));
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(left + 9, height - 22);
-		graphics.pose().scale(size, size);
-		graphics.text(font, text, 0, 0, 0xFFA8A0B8);
-		graphics.pose().popMatrix();
+		// Bright while it is about the thing under the mouse, so that it is noticed.
+		boolean general = text.equals(content.help(-1, -1));
+		MenuPage.fitted(graphics, font, text, left + 9, height - 22, right - left - 18, general ? 0xFFA8A0B8 : 0xFFFFFFFF);
 	}
 
 	private void panel(GuiGraphicsExtractor graphics) {

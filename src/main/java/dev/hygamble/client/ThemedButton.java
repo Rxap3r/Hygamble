@@ -12,10 +12,21 @@ import net.minecraft.network.chat.Component;
 class ThemedButton extends Button {
 	private static final int DEPTH = 3;
 	private final boolean selected;
+	/** Shown at the bottom of the menu while the mouse is on the button, or null. */
+	private String help;
 
 	ThemedButton(int x, int y, int width, String label, boolean selected, OnPress press) {
 		super(x, y, width, 20, Component.literal(label), press, DEFAULT_NARRATION);
 		this.selected = selected;
+	}
+
+	ThemedButton help(String text) {
+		help = text;
+		return this;
+	}
+
+	String help() {
+		return help;
 	}
 
 	@Override

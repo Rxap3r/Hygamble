@@ -16,6 +16,11 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
   button to copy them. Other players' messages are left out.
 - The command is now `/hygamble` instead of `/gamble`. Of the previews, `test common` is now `test reel` and
   `test drop` is now `test slots`.
+- The Dyes and Slots games have their roll button again, and both dice can be rolled. The buttons were off the
+  screen or covered.
+- Drops from `/hygamble test` no longer show up in the history or the statistics.
+- Long texts no longer run into the buttons next to them.
+- "Reel" is now called "Quick reel", and every setting and button explains itself when you point at it.
 - For a slayer drop, the items that pass by now come from the same boss. Before, they were a random mix.
 
 ## [0.9.0] - 2026-12-22

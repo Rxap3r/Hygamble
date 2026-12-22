@@ -62,7 +62,7 @@ final class ItemsPage extends MenuPage {
 			String item = shownItems.get(row);
 			int y = CONTENT + row * LIST_ROW;
 			icon(graphics, Icons.get(item), left + 9, y + 1, 1);
-			graphics.text(font, item, left + 31, y + 5, config.mode(item) == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
+			fitted(graphics, font, item, left + 31, y + 5, right - 104 - left - 31, config.mode(item) == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
 		}
 		if (shownItems.isEmpty()) {
 			graphics.centeredText(font, "Not on the list yet.", width / 2, CONTENT + 20, 0xFFAAAAAA);
@@ -76,10 +76,10 @@ final class ItemsPage extends MenuPage {
 			int row = (mouseY - CONTENT) / LIST_ROW;
 			if (row < shownItems.size()) {
 				return switch (config.mode(shownItems.get(row))) {
-					case AUTO -> "Default: follows the Types page.";
+					case AUTO -> "Default: spins or not, as chosen on the Types page.";
 					case OFF -> "Off: never spins, just a chat message.";
-					case REEL -> "Reel: always spins, with the quick card reel.";
-					case SLOTS -> "Slot machine: always spins, with the big show.";
+					case REEL -> "Always spins. " + animationHelp(false);
+					case SLOTS -> "Always spins. " + animationHelp(true);
 				};
 			}
 		}

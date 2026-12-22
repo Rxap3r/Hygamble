@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
@@ -50,14 +51,16 @@ final class PlayPage extends MenuPage {
 		playButtons.clear();
 		switch (game) {
 			case DICE -> {
-				playButton(-152, 100, "Roll Archfiend", () -> rollDice(DiceGame.ARCHFIEND));
-				playButton(52, 100, "Roll High Class", () -> rollDice(DiceGame.HIGH_CLASS));
+				playButton(-152, "Roll Archfiend", "Small losses, small wins. A 4 gives your bet back, 5 and 6 pay more, a 7 pays 50x.", () -> rollDice(DiceGame.ARCHFIEND));
+				playButton(52, "Roll High Class", "Riskier: only 5 and 6 pay, but a 6 pays 4.4x. A 7 pays 100x.", () -> rollDice(DiceGame.HIGH_CLASS));
 			}
-			case DYES -> playButton(-152, 100, "Roll a dye", this::rollDye);
-			case SLOTS -> playButton(-152, 100, "Spin", this::rollSlots);
+			case DYES -> playButton(-152, "Roll a dye", "The rarer the dye, the more it pays, up to 25x.", this::rollDye);
+			case SLOTS -> playButton(-152, "Spin", "Three of a kind pays 3x to 300x. Two of a kind gives most of your bet back.", this::rollSlots);
 		}
-		menu.button(width / 2 - 48, height - 30, 18, "-", false, b -> betIndex = Math.max(0, betIndex - 1));
-		menu.button(width / 2 + 30, height - 30, 18, "+", false, b -> betIndex = Math.min(BETS.length - 1, betIndex + 1));
+		menu.button(width / 2 - 48, height - 30, 18, "-", false, b -> betIndex = Math.max(0, betIndex - 1))
+				.setTooltip(Tooltip.create(Component.literal("Lower bet")));
+		menu.button(width / 2 + 30, height - 30, 18, "+", false, b -> betIndex = Math.min(BETS.length - 1, betIndex + 1))
+				.setTooltip(Tooltip.create(Component.literal("Higher bet")));
 	}
 
 	/** Does not give the result away while still spinning. */
@@ -65,8 +68,11 @@ final class PlayPage extends MenuPage {
 		return spinning() ? config.coins - payout : config.coins;
 	}
 
-	private void playButton(int offset, int width, String label, Runnable play) {
-		playButtons.add(menu.button(width / 2 + offset, height - 30, width, label, false, b -> play.run()));
+	private void playButton(int offset, String label, String help, Runnable play) {
+		Button button = menu.button(width / 2 + offset, height - 30, 100, label, false, b -> play.run());
+		// This page has no help line, as its buttons are in that place.
+		button.setTooltip(Tooltip.create(Component.literal(help)));
+		playButtons.add(button);
 	}
 
 	private void rollDice(DiceGame game) {

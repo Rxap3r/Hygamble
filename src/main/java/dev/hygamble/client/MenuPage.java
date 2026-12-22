@@ -2,6 +2,7 @@ package dev.hygamble.client;
 
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.ItemMode;
 import dev.hygamble.pixel.Sprite;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +95,24 @@ abstract class MenuPage {
 		int y = top + (bottom - top - length) * scroll / (total - shown);
 		graphics.fill(right - 10, top, right - 7, bottom, menu.line());
 		graphics.fill(right - 10, y, right - 7, y + length, 0xFF000000 | config.theme.trim);
+	}
+
+	/** Text that is shrunk if it is too long for its space, so it never runs into what is next to it. */
+	static void fitted(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int space, int color) {
+		float size = Math.min(1, space / (float) Math.max(1, font.width(text)));
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y + 4 * (1 - size));
+		graphics.pose().scale(size, size);
+		graphics.text(font, text, 0, 0, color);
+		graphics.pose().popMatrix();
+	}
+
+	static String animationName(boolean slots) {
+		return (slots ? ItemMode.SLOTS : ItemMode.REEL).title;
+	}
+
+	static String animationHelp(boolean slots) {
+		return slots ? "Slot machine: the big show with three drums." : "Quick reel: items slide past and stop at your drop.";
 	}
 
 	/** Draws the same picture the spins use, with a drop shadow for depth. */

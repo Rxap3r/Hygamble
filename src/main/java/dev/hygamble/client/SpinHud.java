@@ -24,7 +24,7 @@ public final class SpinHud {
 	private static final int[] REVEAL_MILLIS = {2200, 2500, 3200, 4200};
 	private static final int EXIT_MILLIS = 300;
 
-	private record Pending(DropEvent event, Component message, Spin spin) {
+	private record Pending(DropEvent event, Component message, Spin spin, boolean preview) {
 	}
 
 	private final Queue<Pending> queue = new ArrayDeque<>();
@@ -33,8 +33,17 @@ public final class SpinHud {
 
 	/** Returns false when the queue is full. */
 	public boolean enqueue(DropEvent event, Component message) {
+		return enqueue(event, message, false);
+	}
+
+	/** Plays a spin that is only a test, so it is left out of the history and statistics. */
+	boolean preview(DropEvent event, Component message) {
+		return enqueue(event, message, true);
+	}
+
+	private boolean enqueue(DropEvent event, Component message, boolean preview) {
 		if (queue.size() >= MAX_QUEUE) return false;
-		queue.add(new Pending(event, message, spinFor(event)));
+		queue.add(new Pending(event, message, spinFor(event), preview));
 		return true;
 	}
 
@@ -68,7 +77,7 @@ public final class SpinHud {
 			revealed = true;
 			DropEvent event = current.event();
 			Sounds.win(event.kind() == DropEvent.Kind.DICE && event.face() <= 3 ? -1 : event.level());
-			HygambleClient.remember(event);
+			if (!current.preview()) HygambleClient.remember(event);
 			HygambleClient.show(current.message());
 		}
 		if (spin.sinceLanded(now) > REVEAL_MILLIS[current.event().level()]) {
@@ -105,7 +114,7 @@ public final class SpinHud {
 		for (Pending pending : queue) {
 			if (pending == queue.peek() && revealed) continue;
 			HygambleClient.LOGGER.info("Unrevealed: {}", pending.message().getString());
-			HygambleClient.remember(pending.event());
+			if (!pending.preview()) HygambleClient.remember(pending.event());
 		}
 		queue.clear();
 		revealed = false;
