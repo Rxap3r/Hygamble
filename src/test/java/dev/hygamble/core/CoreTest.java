@@ -15,8 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import java.util.regex.Pattern;
-
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -315,6 +316,54 @@ class CoreTest {
 				"hudScale", "small", "smallX", "smallY", "smallScale", "coins", "wagered", "won", "realSpins",
 				"customDrops", "chatTriggers", "itemModes", "seenItems", "history", "unrecognised", "prices", "diceLogs",
 				"rollCosts", "cardPace", "cardsWait")));
+	}
+
+	@Test
+	void aChestGetsItsCardsOnce() {
+		Config config = new Config();
+		var handle = Dungeon.loot("Necron's Handle", 0, config);
+		var other = Dungeon.loot("Implosion", 0, config);
+		var few = Dungeon.loot("Undead Essence x9", 0, config);
+		var more = Dungeon.loot("Undead Essence x10", 0, config);
+		Revealed revealed = new Revealed();
+		assertFalse(revealed.contains(new Dungeon.Chest("Bedrock", List.of(handle, few), 0)));
+		revealed.add(new Dungeon.Chest("Bedrock Chest", List.of(handle, few), 0));
+		assertTrue(revealed.contains(new Dungeon.Chest("Bedrock", List.of(handle, few), 0)));
+		assertTrue(revealed.contains(new Dungeon.Chest("Bedrock", List.of(more, handle), 0)));
+		assertFalse(revealed.contains(new Dungeon.Chest("Obsidian", List.of(more, handle), 0)));
+		assertFalse(revealed.contains(new Dungeon.Chest("Bedrock", List.of(other, few), 0)));
+
+		// The same run can be opened again from the list, and another one can hold the same great item.
+		revealed.newRun();
+		assertTrue(revealed.contains(new Dungeon.Chest("Bedrock", List.of(handle, few), 0)));
+		assertFalse(revealed.contains(new Dungeon.Chest("Bedrock", List.of(handle, more), 0)));
+	}
+
+	@Test
+	void looksForProfitInEveryChest() {
+		Config config = new Config();
+		Map<String, Long> prices = Map.of("Fuming Potato Book", 9_000_000L, "Hot Potato Book", 80_000L, "Spirit Bone", 1_500_000L);
+		ToLongFunction<String> worth = item -> prices.getOrDefault(item, 0L);
+		Function<String, List<Dungeon.Loot>> loot = item -> List.of(Dungeon.loot("Undead Essence x9", 0, config), Dungeon.loot(item, 0, config));
+		var wood = new Dungeon.Chest("Wood", loot.apply("Hot Potato Book"), 0);
+		var bedrock = new Dungeon.Chest("Bedrock", loot.apply("Spirit Bone"), 2_000_000);
+		var obsidian = new Dungeon.Chest("Obsidian Chest", loot.apply("Fuming Potato Book"), 1_000_000);
+		assertTrue(Dungeon.prize(List.of(wood, bedrock), worth, config).isEmpty());
+		Dungeon.Prize prize = Dungeon.prize(List.of(wood, bedrock, obsidian), worth, config).orElseThrow();
+		assertEquals("Fuming Potato Book", prize.loot().item());
+		assertEquals("Obsidian", prize.chest());
+		assertEquals(2, prize.loot().level());
+
+		// A great item wins over profit, whatever it is worth.
+		var handle = new Dungeon.Chest("Bedrock", loot.apply("Necron's Handle"), 2_000_000);
+		assertEquals("Bedrock", Dungeon.prize(List.of(obsidian, handle), worth, config).orElseThrow().chest());
+		config.dungeon = Dungeon.Mode.GREAT_ONLY;
+		assertTrue(Dungeon.prize(List.of(obsidian), worth, config).isEmpty());
+
+		assertEquals(2_000_000, Dungeon.cost(List.of("Contents", "Necron's Handle", "", "Cost", "2,000,000 Coins", "Dungeon Chest Key")));
+		assertEquals(0, Dungeon.cost(List.of("Cost", "FREE")));
+		assertTrue(Dungeon.isOpened(List.of("Already opened!")));
+		assertFalse(Dungeon.isOpened(List.of("Click to open!")));
 	}
 
 	@Test

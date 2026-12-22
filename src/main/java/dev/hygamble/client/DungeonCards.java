@@ -5,17 +5,17 @@ import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CountUp;
 import dev.hygamble.core.Dungeon;
+import dev.hygamble.core.Dungeon.Chest;
 import dev.hygamble.core.Dungeon.Loot;
 import dev.hygamble.core.DropParser;
 import dev.hygamble.core.Entry;
+import dev.hygamble.core.Revealed;
 import dev.hygamble.pixel.Caption;
 import dev.hygamble.pixel.Letters;
 import dev.hygamble.pixel.Scenes;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -61,25 +61,27 @@ public final class DungeonCards {
 	private static AbstractContainerMenu menu;
 	/** The screen of a test, or null. */
 	private static Preview preview;
+	private static String title;
 	private static boolean run;
 	private static long openedAt;
-	private static List<Loot> loot = List.of();
+	private static List<Chest> chests = List.of();
 	private static int settled;
 	private static int filled;
 	private static int filledTicks;
 	private static long dealtAt;
 	private static CardSpin spin;
 	private static Loot prize;
+	/** Chest that holds the prize, or null if that is clear. */
+	private static String prizeChest;
 	/** What the prize is worth, or 0. */
 	private static long coins;
 	private static boolean landed;
 	/** When the result began to leave, or -1. */
 	private static long leavingAt = -1;
 
-	/** Contents already revealed, so going back to a menu does not play again. */
-	private static final Set<String> seen = new HashSet<>();
+	private static final Revealed revealed = new Revealed();
 	private static boolean played;
-	/** Set at Croesus, where the page of the run has already given away what its chests hold. */
+	/** Set at Croesus, where the cards are for all chests of a run at once. */
 	private static boolean runShown;
 	private static Object world;
 
@@ -118,21 +120,28 @@ public final class DungeonCards {
 	static void newRun() {
 		played = false;
 		runShown = false;
+		revealed.newRun();
 	}
 
 	private static void opened(AbstractContainerScreen<?> screen) {
 		if (!(screen.getMenu() instanceof ChestMenu chest) || !HygambleClient.active()) return;
-		String title = DropParser.clean(screen.getTitle().getString());
-		if (Dungeon.isRunList(title)) newRun();
+		String name = DropParser.clean(screen.getTitle().getString());
+		if (Dungeon.isRunList(name)) newRun();
 
-		boolean isRun = Dungeon.isRun(title);
-		if (!isRun && !Dungeon.isChest(title)) return;
-		if (HygambleClient.config().dungeon == Dungeon.Mode.OFF || !isRun && runShown) return;
+		boolean isRun = Dungeon.isRun(name);
+		if (!isRun && !Dungeon.isChest(name)) return;
+		// The server can send the same menu again. The cards on the table stay.
+		if (menu != null && menu != chest && spin != null && name.equals(title)) {
+			menu = chest;
+			return;
+		}
+		if (HygambleClient.config().dungeon == Dungeon.Mode.OFF || runShown) return;
 
 		// Also called when the window is resized, which must not start over.
 		if (menu != chest) {
 			uncover();
 			menu = chest;
+			title = name;
 			run = isRun;
 			openedAt = Util.getMillis();
 		}
@@ -173,9 +182,10 @@ public final class DungeonCards {
 		menu = null;
 		spin = null;
 		prize = null;
+		prizeChest = null;
 		landed = false;
 		leavingAt = -1;
-		loot = List.of();
+		chests = List.of();
 		settled = 0;
 		filled = 0;
 		filledTicks = 0;
@@ -187,7 +197,7 @@ public final class DungeonCards {
 			newRun();
 		}
 		if (menu == null && preview == null) return;
-		// Closed before the end: nothing was revealed, so it plays again next time.
+		// Closed before the end. The cards were dealt, so next time the menu just opens.
 		if (!covers(client.gui.screen())) {
 			uncover();
 			return;
@@ -213,9 +223,9 @@ public final class DungeonCards {
 
 	/** Waits for the contents, then decides whether there is anything to play for. */
 	private static void load(long now) {
-		List<Loot> current = read();
-		settled = !current.isEmpty() && current.equals(loot) ? settled + 1 : 0;
-		loot = current;
+		List<Chest> current = read();
+		settled = !current.isEmpty() && current.equals(chests) ? settled + 1 : 0;
+		chests = current;
 		if (settled < SETTLED_TICKS) {
 			int before = filled;
 			filled = (int) menu.slots.stream().limit(((ChestMenu) menu).getRowCount() * 9L).filter(slot -> slot.hasItem()).count();
@@ -225,14 +235,19 @@ public final class DungeonCards {
 		}
 
 		Config config = HygambleClient.config();
-		Optional<Loot> best = Dungeon.best(loot);
-		boolean everyRun = config.dungeon == Dungeon.Mode.EVERY_RUN && !played;
-		if (seen.contains(key()) || best.isEmpty() && !everyRun) {
+		// Chests whose loot is no secret are left out. Some of them may have been opened inside the dungeon.
+		List<Chest> fresh = chests.stream().filter(c -> !c.loot().isEmpty() && !revealed.contains(c)).toList();
+		Optional<Dungeon.Prize> best = Dungeon.prize(fresh, item -> PriceLoader.of(item, -1), config);
+		boolean everyRun = config.dungeon == Dungeon.Mode.EVERY_RUN && !played && fresh.size() == chests.size();
+		if (best.isEmpty() && !everyRun) {
+			remember();
 			finish();
 			uncover();
 			return;
 		}
-		prize = best.orElse(null);
+		prize = best.map(Dungeon.Prize::loot).orElse(null);
+		prizeChest = run ? best.map(Dungeon.Prize::chest).orElse(null) : null;
+		remember();
 		deal(now);
 	}
 
@@ -247,23 +262,25 @@ public final class DungeonCards {
 		spin = new CardSpin(entry, duration, now);
 	}
 
+	/** From now on this menu opens without cards, also if the player closes it before the end. */
+	private static void remember() {
+		for (Chest chest : chests) if (!chest.loot().isEmpty()) revealed.add(chest);
+		played = true;
+		if (run) runShown = true;
+	}
+
 	/** Called once the contents are no secret any more. */
 	private static void finish() {
 		if (preview != null) return;
-		seen.add(key());
-		played = true;
-		if (run) runShown = true;
-		for (Loot item : loot) {
+		for (Chest chest : chests) for (Loot item : chest.loot()) {
 			if (!item.item().contains("Essence") && HygambleClient.config().see(item.item())) HygambleClient.markDirty();
 		}
 	}
 
-	private static String key() {
-		return String.join("\n", loot.stream().map(Loot::item).toList());
-	}
-
 	/** The loot in the covered menu, or nothing while it is still loading. */
-	private static List<Loot> read() {
+	private static List<Chest> read() {
+		List<Chest> all = new ArrayList<>();
+		long cost = 0;
 		List<Loot> found = new ArrayList<>();
 		boolean ready = false;
 		int size = ((ChestMenu) menu).getRowCount() * 9;
@@ -277,17 +294,21 @@ public final class DungeonCards {
 
 			if (run) {
 				if (!Dungeon.isChest(name)) continue;
-				for (int line : Dungeon.contents(lines)) add(found, lines.get(line), color(lore.get(line)));
+				List<Loot> inside = new ArrayList<>();
+				if (!Dungeon.isOpened(lines)) for (int line : Dungeon.contents(lines)) add(inside, lines.get(line), color(lore.get(line)));
+				all.add(new Chest(name, inside, Dungeon.cost(lines)));
 				ready = true;
 			} else if (name.contains(Dungeon.OPEN_BUTTON)) {
 				ready = true;
+				cost = Dungeon.cost(lines);
 			} else if (name.equals("Enchanted Book") && !lines.isEmpty()) {
 				add(found, lines.getFirst(), color(lore.getFirst()));
 			} else if (!name.isEmpty() && !name.equals("Close") && !name.equals("Go Back") && !name.equals("Reroll Chest")) {
 				add(found, name, color(hover));
 			}
 		}
-		return ready ? found : List.of();
+		if (!run) all.add(new Chest(title, found, cost));
+		return ready ? all : List.of();
 	}
 
 	private static void add(List<Loot> found, String name, int color) {
@@ -378,6 +399,9 @@ public final class DungeonCards {
 						spin.last() < 0 ? 0 : coins, null, HygambleClient.config().effects), exit, now);
 		graphics.pose().popMatrix();
 
+		if (prizeChest != null && spin.landed(now) && leavingAt < 0) {
+			graphics.centeredText(Minecraft.getInstance().font, "In the " + prizeChest + " Chest", screen.width / 2, 10, 0xFFFFD23C);
+		}
 		if (HygambleClient.config().cardsWait && leavingAt < 0 && spin.landed(now) && spin.sinceLanded(now) > HINT_MILLIS) {
 			int shine = 0x90 + (int) (0x50 * Math.sin(now / 350.0));
 			graphics.centeredText(Minecraft.getInstance().font, "Click to continue", screen.width / 2, screen.height - 14, shine << 24 | 0xFFFFFF);

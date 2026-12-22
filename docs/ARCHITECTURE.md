@@ -10,6 +10,7 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/HygambleClient.java` | Entry point: chat messages, key, ticking, saving |
 | `client/SpinHud.java` | Queue of drops waiting to spin; releases the chat message after each one |
 | `client/SpinView.java` | Draws scenes on a background thread and puts them on screen |
+| `core/Revealed.java` | Which dungeon menus have already had their cards |
 | `client/DungeonCards.java` | Card game that covers dungeon reward menus |
 | `client/CasinoScreen.java` | Frame, tabs and help line of the menu |
 | `client/*Page.java` | One file per menu page, all based on `MenuPage`; `SettingRow`, `SubTab` and `ThemedButton` are their parts |
@@ -36,7 +37,7 @@ Which file does what, for finding things quickly. Update it when files move.
 | Purse line on the sidebar, for the exact cost of a roll | `PurseWatch`, `PurseMeter` | 666,666 or 6,666,666 is used |
 | Price lists of Hypixel and hysky.de, and their item ids | `PriceLoader`, `Prices` | No price is shown; tried again after 3 minutes |
 | Chat messages for drops, pets, dyes, dice, fishing and crops | `DropParser` | The message shows up in chat as usual |
-| Dungeon chest and Croesus menu titles, "Open Reward Chest" button | `Dungeon`, `DungeonCards` | The menu opens normally, after half a second without the button, 1.5 seconds at most |
+| Dungeon chest and Croesus menu titles, "Open Reward Chest" button, "Contents" and "… Coins" lines | `Dungeon`, `DungeonCards` | The menu opens normally, after half a second without the button, 1.5 seconds at most |
 | Sidebar title starts with "SKYBLOCK" | `HygambleClient.active` | The mod stays off; "Only on SkyBlock" can be turned off |
 | End of a dungeon run is announced by "> EXTRA STATS <" | `ActivityTracker` | Cards also reset when the world changes |
 

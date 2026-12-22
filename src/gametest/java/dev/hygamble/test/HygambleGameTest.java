@@ -10,6 +10,7 @@ import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
 import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceLog;
+import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.Dungeon;
 import dev.hygamble.core.ItemMode;
 import dev.hygamble.core.Prices;
@@ -18,6 +19,7 @@ import dev.hygamble.core.Theme;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -61,7 +63,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 
 			// Fixed prices, so that the test does not depend on the internet.
 			context.runOnClient(c -> PriceLoader.use(Prices.parse("{\"products\":{}}",
-					"{\"ARCHFIEND_DICE\":1719721.9,\"HIGH_CLASS_ARCHFIEND_DICE\":26076460.25,\"JUDGEMENT_CORE\":97694995}", "{}")));
+					"{\"ARCHFIEND_DICE\":1719721.9,\"HIGH_CLASS_ARCHFIEND_DICE\":26076460.25,\"JUDGEMENT_CORE\":97694995,\"FUMING_POTATO_BOOK\":9000000}", "{}")));
 			world.getServer().runCommand("/scoreboard objectives add sb dummy \"SKYBLOCK\"");
 			world.getServer().runCommand("/scoreboard objectives setdisplay sidebar sb");
 			world.getServer().runCommand("/scoreboard players set Coins sb 1");
@@ -467,6 +469,23 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
 		}
 
+		// Closed before any card is open: the cards still do not come twice.
+		openMenu(world, "Bedrock", item(Items.STICK, "Implosion"), button());
+		context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+		CardSpin dealt = context.computeOnClient(c -> DungeonCards.spin());
+		int id = context.computeOnClient(c -> c.player.containerMenu.containerId);
+		openMenu(world, "Bedrock", item(Items.STICK, "Implosion"), button());
+		context.waitFor(c -> c.player.containerMenu.containerId != id, TIMEOUT);
+		context.waitTicks(5);
+		check(context.computeOnClient(c -> DungeonCards.spin()) == dealt, "the cards were dealt anew for the same menu");
+		check(context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "the menu sent again was not covered");
+		context.runOnClient(c -> c.player.closeContainer());
+		context.waitTicks(3);
+		openMenu(world, "Bedrock", item(Items.STICK, "Implosion"), button());
+		waitForTitle(context, "Bedrock");
+		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		check(context.computeOnClient(c -> DungeonCards.spin()) == null, "a chest closed early played twice");
+
 		// At Croesus the page of the run plays, and then its chests do not.
 		openMenu(world, "Croesus", item(Items.PAPER, "Run"), ItemStack.EMPTY);
 		waitForTitle(context, "Croesus");
@@ -490,7 +509,33 @@ public class HygambleGameTest implements FabricClientGameTest {
 		waitForTitle(context, "Obsidian");
 		check(!context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "a chest played after its run did");
 		context.runOnClient(c -> c.player.closeContainer());
+		// Nothing in Bedrock, but profit in Obsidian. Going back to the page does not play again.
+		openMenu(world, "Croesus", item(Items.PAPER, "Run"), ItemStack.EMPTY);
+		waitForTitle(context, "Croesus");
+		openMenu(world, "Catacombs - Floor VII", runChest("Bedrock", "Undead Essence x20", "2,000,000 Coins"),
+				runChest("Obsidian", "Fuming Potato Book", "1,000,000 Coins"));
+		context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+		check(context.computeOnClient(c -> DungeonCards.spin().prize().label()).equals("Fuming Potato Book"), "the profit in Obsidian was missed");
+		context.getInput().pressKey(InputConstants.KEY_G);
+		context.waitFor(c -> DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
+		context.waitTicks(40);
+		context.takeScreenshot("14_cards_obsidian");
+		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		openMenu(world, "Bedrock Chest", item(Items.PAPER, "Undead Essence x20"), button());
+		waitForTitle(context, "Bedrock Chest");
+		check(!context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "a chest played after its run did");
+		openMenu(world, "Catacombs - Floor VII", runChest("Bedrock", "Undead Essence x20", "2,000,000 Coins"), ItemStack.EMPTY);
+		waitForTitle(context, "Catacombs - Floor VII");
+		check(!context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "the page of a run played twice");
+		context.runOnClient(c -> c.player.closeContainer());
 		context.waitTicks(5);
+	}
+
+	/** A chest as the page of a run at Croesus lists it. */
+	private static ItemStack runChest(String name, String loot, String cost) {
+		ItemStack chest = item(Items.CHEST, name);
+		chest.set(DataComponents.LORE, new ItemLore(Stream.of("Contents", loot, "", "Cost", cost).<Component>map(Component::literal).toList()));
+		return chest;
 	}
 
 	private static void menuKey(ClientGameTestContext context) {

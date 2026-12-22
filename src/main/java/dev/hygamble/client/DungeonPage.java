@@ -10,7 +10,7 @@ final class DungeonPage extends MenuPage {
 	void init() {
 		int[] y = {CONTENT};
 		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Dungeon chests", () -> switch (config.dungeon) {
-			case EVERY_RUN -> "Three cards to open, once per run and for great loot.";
+			case EVERY_RUN -> "Three cards, once per run and for great or profitable loot.";
 			case GREAT_ONLY -> "Three cards to open, only if there is great loot inside.";
 			case OFF -> "Reward chests open normally.";
 		}, () -> config.dungeon.title, d -> config.dungeon = d > 0 ? config.dungeon.next() : config.dungeon.next().next()), y);

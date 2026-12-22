@@ -27,6 +27,9 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 - A six is celebrated properly: the dice leaps up again, coins pour out and fireworks go off while the win counts up.
 - Item lists of other mods, such as Roughly Enough Items, no longer show or react to clicks while the dungeon cards are
   up.
+- The dungeon cards also reveal profit, not only great items: the dearest item, if its chest brings in at least 100,000
+  coins more than it costs. At Croesus they look through all chests of the run and say which one it is in.
+- The cards come only once per chest, and once per run at Croesus, also if you close them early.
 - Dungeon chests without a card game open without a dark flash.
 - The dots of a six are apart. On the real dice they touch, which looked like two lines.
 - A six shows how many rolls it took since the last one, separately for each kind of dice. The current number is under

@@ -45,11 +45,13 @@ git log --oneline origin/main..origin/dev
 - The dungeon cards work in a real reward chest. Not tried there yet: cards opening by themselves, waiting for a
   click, and hiding the real Roughly Enough Items list (tested with a stand-in that hooks in the same way).
 - Prices were downloaded inside the game, but not yet shown for a real drop. Items nobody sells or buys have none.
+- Dungeon cards for profit: reading the cost of a chest ("2,000,000 Coins") and "opened" at Croesus on the real server.
 - Custom drops from fishing, slayers and dungeons.
 
 ## Known bugs and open questions
 
 - With small spins, a new item can be seen in the inventory before the spin is over.
-- The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.
+- A chest opened inside the dungeon is recognised at Croesus by its contents. If Hypixel writes them differently there,
+  the run plays again.
 - The supported Minecraft version is in `gradle.properties` and also in `fabric.mod.json`; change both.
 - `Raster.java` is just over 400 lines.

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToLongFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -51,12 +52,29 @@ public final class Dungeon {
 	public record Loot(String item, int color, int level) {
 	}
 
+	/** @param cost coins to open it */
+	public record Chest(String name, List<Loot> loot, long cost) {
+		/** "Bedrock" and "Bedrock Chest" are the same. */
+		public Chest {
+			name = name.endsWith(" Chest") ? name.substring(0, name.length() - 6) : name;
+		}
+	}
+
+	/** @param chest name of the chest that holds it */
+	public record Prize(Loot loot, String chest) {
+	}
+
+	/** Coins a chest has to bring in, after its cost, to be worth a reveal without a great item. */
+	public static final long MIN_PROFIT = 100_000;
+
 	/** Button that every unopened reward chest has. */
 	public static final String OPEN_BUTTON = "Open Reward Chest";
 
 	private static final Pattern CHEST = Pattern.compile("(?:Wood|Gold|Diamond|Emerald|Obsidian|Bedrock)(?: Chest)?");
 	private static final Pattern RUN = Pattern.compile("(?:Master (?:Mode )?)?(?:The )?(?:Master Mode )?Catacombs - Flo.*");
 	private static final Pattern RUN_LIST = Pattern.compile("(?:\\(\\d+/\\d+\\) )?Croesus");
+	private static final Pattern COST = Pattern.compile("([\\d,]{1,15}) Coins");
+	private static final Pattern OPENED = Pattern.compile("(?i).*\\bopened\\b.*");
 	private static final Pattern BOOK = Pattern.compile("Enchanted Book \\((.+)\\)");
 
 	private Dungeon() {
@@ -73,6 +91,19 @@ public final class Dungeon {
 
 	public static boolean isRunList(String title) {
 		return RUN_LIST.matcher(title).matches();
+	}
+
+	/** Coins to open a chest according to its description, or 0 if it is free. */
+	public static long cost(List<String> lore) {
+		for (String line : lore) {
+			Matcher m = COST.matcher(line.strip());
+			if (m.matches()) return Long.parseLong("0" + m.group(1).replace(",", ""));
+		}
+		return 0;
+	}
+
+	public static boolean isOpened(List<String> lore) {
+		return lore.stream().anyMatch(line -> OPENED.matcher(line).matches());
 	}
 
 	/** The plain item name: books become their enchantment, stars and "Shiny" go. */
@@ -104,6 +135,31 @@ public final class Dungeon {
 		if (mode == ItemMode.OFF) level = 0;
 		else if (mode != ItemMode.AUTO) level = Math.max(2, level);
 		return new Loot(item, color, level);
+	}
+
+	/**
+	 * What to reveal out of all these chests: the best great item, or else the dearest item of the most profitable chest.
+	 *
+	 * @param worth coins for an item, 0 if unknown
+	 */
+	public static Optional<Prize> prize(List<Chest> chests, ToLongFunction<String> worth, Config config) {
+		Prize great = null;
+		Prize dearest = null;
+		long most = MIN_PROFIT - 1;
+		for (Chest chest : chests) {
+			Optional<Loot> best = best(chest.loot());
+			if (best.isPresent() && (great == null || best.get().level() > great.loot().level())) great = new Prize(best.get(), chest.name());
+
+			long profit = chest.loot().stream().mapToLong(l -> worth.applyAsLong(l.item())).sum() - chest.cost();
+			Optional<Loot> top = chest.loot().stream().filter(l -> config.mode(l.item()) != ItemMode.OFF)
+					.max(Comparator.comparingLong(l -> worth.applyAsLong(l.item())));
+			if (profit > most && top.isPresent() && worth.applyAsLong(top.get().item()) > 0) {
+				most = profit;
+				dearest = new Prize(new Loot(top.get().item(), top.get().color(), 2), chest.name());
+			}
+		}
+		if (great != null) return Optional.of(great);
+		return config.dungeon == Mode.GREAT_ONLY ? Optional.empty() : Optional.ofNullable(dearest);
 	}
 
 	public static Optional<Loot> best(List<Loot> loot) {
