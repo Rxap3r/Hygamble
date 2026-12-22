@@ -57,6 +57,9 @@ public final class CasinoScreen extends Screen {
 		}
 	}
 
+	private static final String COINS_HELP = "Play coins are only for these games. Win more by playing. "
+			+ "If you run out, you get 1,000,000 new ones for free.";
+
 	/** Remembered for the next time the menu is opened. */
 	private static Page page = Page.DICE;
 
@@ -127,7 +130,7 @@ public final class CasinoScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		panel(graphics);
+		panel(graphics, mouseX, mouseY);
 		content.extract(graphics);
 		help(graphics, mouseX, mouseY);
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
@@ -152,7 +155,7 @@ public final class CasinoScreen extends Screen {
 		MenuPage.fitted(graphics, font, text, left + 9, height - 22, right - left - 18, general ? 0xFFA8A0B8 : 0xFFFFFFFF);
 	}
 
-	private void panel(GuiGraphicsExtractor graphics) {
+	private void panel(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		Theme theme = config.theme;
 		ThemedButton.slab(graphics, left - 3, 3, right - left + 6, height - 10, 4, theme.panel, theme.trim);
 		graphics.outline(left - 1, 5, right - left + 2, height - 14, 0xFF000000 | Color.scale(theme.trim, 0.45));
@@ -180,8 +183,12 @@ public final class CasinoScreen extends Screen {
 		if (page.tab != Tab.SETTINGS) graphics.fill(left + 7, 60, right - 7, 61, line());
 		graphics.text(font, Component.literal("HYGAMBLE").withStyle(ChatFormatting.BOLD), left + 8, 11, 0xFF000000 | theme.text);
 		if (content instanceof PlayPage play) {
-			String coins = String.format("%,d play coins", play.balance());
-			graphics.text(font, coins, right - 8 - font.width(coins), 11, 0xFFFFD23C);
+			String coins = String.format("%,d play coins (?)", play.balance());
+			int start = right - 8 - font.width(coins);
+			graphics.text(font, coins, start, 11, 0xFFFFD23C);
+			if (mouseX >= start - 2 && mouseX < right - 6 && mouseY >= 8 && mouseY < 22) {
+				graphics.setTooltipForNextFrame(font, font.split(Component.literal(COINS_HELP), 180), mouseX, mouseY);
+			}
 		}
 	}
 

@@ -364,7 +364,7 @@ public final class DungeonCards {
 		String text = spin.last() < 0 ? (HygambleClient.config().cardPace.millis > 0 ? AUTO_PROMPTS : PROMPTS)[CardSpin.CARDS - spin.left()] : prize == null ? "Nothing this time" : prize.item();
 		VIEW.extract(graphics, scale, spin, level, color,
 				letters == null ? null : new Caption(letters, text, prize != null && !text.endsWith(" Dye"),
-						spin.last() < 0 ? 0 : coins, HygambleClient.config().effects), exit, now);
+						spin.last() < 0 ? 0 : coins, null, HygambleClient.config().effects), exit, now);
 		graphics.pose().popMatrix();
 
 		if (HygambleClient.config().cardsWait && leavingAt < 0 && spin.landed(now) && spin.sinceLanded(now) > HINT_MILLIS) {

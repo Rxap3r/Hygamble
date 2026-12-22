@@ -120,6 +120,9 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.getInput().pressKey(InputConstants.KEY_G);
 			context.waitTicks(3);
 			play(context, "Dice", "Roll High Class", "4_casino_dice");
+			context.getInput().setCursorPos(740, 28);
+			context.waitTicks(3);
+			context.takeScreenshot("4_casino_coins_help");
 			play(context, "Dyes", "Roll a dye", "5_casino_dyes");
 			play(context, "Slots", "Spin", "6_casino_slots");
 			check(context.computeOnClient(c -> config().history.size()) == 4, "real and custom drops missing from history");
@@ -265,6 +268,11 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(rolls(context) == 1, "a test roll was counted");
 			check(context.computeOnClient(c -> config().diceLogs.values().iterator().next().diceCost) == 26_076_460,
 					"the used up dice has no price");
+			command(context, "/hygamble test dice 6");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(70);
+			context.takeScreenshot("16_dice_six_archfiend");
+			context.runOnClient(c -> HygambleClient.hud().clear());
 			command(context, "/hygamble test highclassdice 6");
 			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
 			context.waitTicks(8);

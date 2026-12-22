@@ -188,6 +188,12 @@ public class Config {
 		diceLogs.computeIfAbsent(kind, k -> new DiceLog()).add(kind, event.face(), rollCost(kind));
 	}
 
+	/** How many rolls a six takes if it comes with the next one, itself included. */
+	public int rollsForSix(DiceKind kind) {
+		DiceLog log = diceLogs.get(kind);
+		return log == null ? 1 : log.sinceSix + 1;
+	}
+
 	/** Exact coins for one roll as measured with the purse. */
 	public Map<DiceKind, Long> rollCosts = new EnumMap<>(DiceKind.class);
 
@@ -254,7 +260,11 @@ public class Config {
 		Map<DiceKind, DiceLog> logs = new EnumMap<>(DiceKind.class);
 		if (diceLogs != null) {
 			diceLogs.forEach((kind, log) -> {
-				if (kind != null && log != null && log.faces != null && log.faces.length == 7) logs.put(kind, log);
+				if (kind != null && log != null && log.faces != null && log.faces.length == 7) {
+					// Counted before the number was kept. Without any six it is known all the same.
+					if (log.faces[5] == 0) log.sinceSix = log.rolls();
+					logs.put(kind, log);
+				}
 			});
 		}
 		diceLogs = logs;

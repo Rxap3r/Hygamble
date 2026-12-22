@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -25,6 +26,7 @@ public final class ItemTable {
 	public record Look(String id, String model, String skin) {
 	}
 
+	private final List<String> names = new ArrayList<>();
 	private final Map<String, Look> byName = new HashMap<>();
 	private final Map<String, Look> byId = new HashMap<>();
 
@@ -37,6 +39,7 @@ public final class ItemTable {
 				if (parts.length < 3) continue;
 				Look look = new Look(parts[1], parts[2].contains(":") ? parts[2] : "minecraft:" + parts[2],
 						parts.length > 3 ? parts[3] : "");
+				table.names.add(parts[0]);
 				table.byName.put(parts[0].toLowerCase(Locale.ROOT), look);
 				table.byId.putIfAbsent(parts[1], look);
 			}
@@ -47,7 +50,7 @@ public final class ItemTable {
 	/** Names that contain the text, whatever its case, those that begin with it first. */
 	public List<String> search(String text, int limit) {
 		String typed = text.strip().toLowerCase(Locale.ROOT);
-		return byName.keySet().stream().filter(n -> n.toLowerCase(Locale.ROOT).contains(typed))
+		return names.stream().filter(n -> n.toLowerCase(Locale.ROOT).contains(typed))
 				.sorted(Comparator.comparing((String n) -> !n.toLowerCase(Locale.ROOT).startsWith(typed))
 						.thenComparingInt(String::length).thenComparing(Comparator.naturalOrder()))
 				.limit(limit).toList();

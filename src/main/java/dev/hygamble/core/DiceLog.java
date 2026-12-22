@@ -6,6 +6,8 @@ import java.util.Arrays;
 public class DiceLog {
 	/** How often each number came up, 1 to 7. */
 	public int[] faces = new int[7];
+	/** Rolls since the last six. */
+	public int sinceSix;
 	/** Coins paid to roll. */
 	public long spent;
 	/** Coins from sixes, and the price of dyes from sevens. */
@@ -18,6 +20,7 @@ public class DiceLog {
 
 	public void add(DiceKind kind, int face, long rollCost) {
 		faces[face - 1]++;
+		sinceSix = face == 6 ? 0 : sinceSix + 1;
 		spent += rollCost;
 		if (face == 6) won += kind.prize;
 	}

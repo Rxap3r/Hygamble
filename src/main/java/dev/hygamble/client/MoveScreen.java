@@ -51,7 +51,7 @@ final class MoveScreen extends Screen {
 
 		SpinHud.begin(graphics);
 		graphics.fill(0, 0, Scenes.WIDTH, Scenes.HEIGHT, 0x30FFFFFF);
-		view.extract(graphics, SpinHud.scale(width, height), spin, SAMPLE.level(), SAMPLE.color(), SpinView.caption(SAMPLE, 0), 0, now);
+		view.extract(graphics, SpinHud.scale(width, height), spin, SAMPLE.level(), SAMPLE.color(), SpinView.caption(SAMPLE, 0, null), 0, now);
 		graphics.outline(0, 0, Scenes.WIDTH, Scenes.HEIGHT, 0xFF000000 | config.theme.trim);
 		graphics.pose().popMatrix();
 

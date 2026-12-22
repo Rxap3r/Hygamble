@@ -13,6 +13,7 @@ import dev.hygamble.core.Spin;
 import dev.hygamble.pixel.Scenes;
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Queue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,6 +27,8 @@ public final class SpinHud {
 	private static final int[] REVEAL_MILLIS = {2200, 2500, 3200, 4200};
 	private static final int EXIT_MILLIS = 300;
 	static final double SCALE_STEP = 0.1;
+	/** Small line below the current result, or null. */
+	private String note;
 
 	private record Pending(DropEvent event, Component message, Spin spin, boolean preview, long coins) {
 		/** Milliseconds the result stays. */
@@ -89,6 +92,7 @@ public final class SpinHud {
 			revealed = true;
 			DropEvent event = current.event();
 			Sounds.win(event.kind() == DropEvent.Kind.DICE && event.face() <= 3 ? -1 : event.level());
+			note = note(event);
 			if (!current.preview()) HygambleClient.remember(event);
 			HygambleClient.show(current.message());
 		}
@@ -97,6 +101,13 @@ public final class SpinHud {
 			queue.remove();
 			revealed = false;
 		}
+	}
+
+	/** How long a six took. Has to be asked before the roll is counted. */
+	static String note(DropEvent event) {
+		if (event.kind() != DropEvent.Kind.DICE || event.face() != 6) return null;
+		int rolls = HygambleClient.config().rollsForSix(DiceKind.of(event.item()));
+		return rolls == 1 ? "It took only 1 roll" : String.format(Locale.ROOT, "It took %,d rolls", rolls);
 	}
 
 	public boolean busy() {
@@ -149,7 +160,7 @@ public final class SpinHud {
 		}
 
 		begin(graphics);
-		view.extract(graphics, scale(graphics.guiWidth(), graphics.guiHeight()), spin, event.level(), event.color(), SpinView.caption(event, current.coins()), exit, now);
+		view.extract(graphics, scale(graphics.guiWidth(), graphics.guiHeight()), spin, event.level(), event.color(), SpinView.caption(event, current.coins(), note), exit, now);
 		if (!landed && queue.size() > 1) {
 			graphics.centeredText(Minecraft.getInstance().font, "+" + (queue.size() - 1) + " more", Scenes.WIDTH / 2,
 					Scenes.STAGE + 2, 0xFFAAAAAA);

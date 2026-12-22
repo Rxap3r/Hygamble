@@ -75,23 +75,63 @@ final class DieScene {
 		return () -> Scenes.shadow(r, camera, x, 8, left * 30, spread, spread, fade);
 	}
 
+	/** Cells of a six along its two rows of dots, and where the dots begin. */
+	private static final int FINE = 23;
+	private static final int DOT = 5;
+	private static final int[] ALONG = {2, 9, 16};
+	private static final int[] ACROSS = {3, 15};
+	private static final int MIDDLE = 9;
+
 	/** One side of the dice as they look on SkyBlock: a shell with holes, and grey dots below it. */
 	private static void realFace(Raster r, Transform t, int[] skin, DiceKind kind, int number, double h) {
-		int[] corner = SKIN_SIDES[kind.side(number)];
-		// The skin has no seven, so it is a six with one more dot in the middle.
+		int cells = number < 6 ? 8 : FINE;
 		for (int layer = 0; layer < 2; layer++) {
 			boolean shell = layer == 1;
 			double half = shell ? h : h * 8 / 8.5;
-			r.face(t, new double[] {-half, -half, half}, new double[] {half * 2, 0, 0}, new double[] {0, half * 2, 0}, 8, 8, (i, j) -> {
-				boolean middle = number == 7 && (i == 3 || i == 4) && (j == 3 || j == 4);
-				if (middle && shell) return 0;
-				// Copied from the dot in the top left corner.
-				int x = corner[0] + (middle ? i - 2 : i) + (shell ? 32 : 0);
-				int y = corner[1] + (middle ? j - 2 : j);
-				int color = skin[y * Sprite.SKIN + x];
-				return color >>> 24 < 128 ? 0 : Color.opaque(color & 0xFFFFFF);
-			}, true);
+			r.face(t, new double[] {-half, -half, half}, new double[] {half * 2, 0, 0}, new double[] {0, half * 2, 0}, cells, cells,
+					side(skin, kind, number, shell), true);
 		}
+	}
+
+	/**
+	 * The dots of a six touch each other on the skin, which has only eight pixels for a side, and look like two lines.
+	 * So a six is drawn finer, with gaps. A seven, which the skin lacks, gets one more dot in the middle.
+	 */
+	static Raster.Cells side(int[] skin, DiceKind kind, int number, boolean shell) {
+		int[] corner = SKIN_SIDES[kind.side(number)];
+		int layer = shell ? 32 : 0;
+		if (number < 6) return (i, j) -> pixel(skin, corner, i + layer, j);
+
+		// The rows can run either way.
+		boolean upright = pixel(skin, corner, 32 + 3, 1) != 0;
+		return (i, j) -> {
+			int along = upright ? j : i;
+			int across = upright ? i : j;
+			int x = inDot(along, ALONG);
+			int y = inDot(across, ACROSS);
+			if (number == 7 && (x < 0 || y < 0)) {
+				x = inDot(along, new int[] {MIDDLE});
+				y = inDot(across, new int[] {MIDDLE});
+			}
+			if (x >= 0 && y >= 0) {
+				// Shaded like the dot in the top left corner.
+				return shell ? 0 : pixel(skin, corner, 1 + (upright ? y : x) * 2 / DOT, 1 + (upright ? x : y) * 2 / DOT);
+			}
+			if (!shell) return pixel(skin, corner, 0, 0);
+			int color = pixel(skin, corner, 32 + i * 8 / FINE, j * 8 / FINE);
+			return color != 0 ? color : upright ? pixel(skin, corner, 32 + 3, j * 8 / FINE) : pixel(skin, corner, 32 + i * 8 / FINE, 3);
+		};
+	}
+
+	/** Place within the dot that begins at one of these cells, or -1 between them. */
+	private static int inDot(int cell, int[] starts) {
+		for (int start : starts) if (cell >= start && cell < start + DOT) return cell - start;
+		return -1;
+	}
+
+	private static int pixel(int[] skin, int[] corner, int x, int y) {
+		int color = skin[(corner[1] + y) * Sprite.SKIN + corner[0] + x];
+		return color >>> 24 < 128 ? 0 : Color.opaque(color & 0xFFFFFF);
 	}
 
 	private static final double BEVEL = 2.5;

@@ -25,6 +25,10 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
   **Settings → Show prices**; the mod then downloads nothing.
 - A dice roll shows the coins won or lost, and the thrown dice is the one you rolled.
 - A six is celebrated properly: the dice leaps up again, coins pour out and fireworks go off while the win counts up.
+- The dots of a six are apart. On the real dice they touch, which looked like two lines.
+- A six shows how many rolls it took since the last one, separately for each kind of dice. The current number is under
+  **History → Dice profit**.
+- Point at the play coins to see how to get more.
 - New page **History → Dice profit**: rolls, what you paid, the price of used up dice, what you won, profit and average
   per roll, for each kind of dice.
 - **History** has a **Clear history** button, and a right-click removes a single drop.

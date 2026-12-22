@@ -107,7 +107,10 @@ public final class HygambleClient implements ClientModInitializer {
 		if (event.isEmpty()) return true;
 		if (event.get().kind() == DropEvent.Kind.DICE) PURSE.rolled(DiceKind.of(event.get().item()), Util.getMillis());
 		if (!config.wants(event.get())) {
+			String note = SpinHud.note(event.get());
 			countRoll(event.get());
+			// After the message itself, which shows up once this returns.
+			if (note != null) Minecraft.getInstance().schedule(() -> show(Component.literal("[Hygamble] " + note + ".").withColor(0xFFAA00)));
 			return true;
 		}
 

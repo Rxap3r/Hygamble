@@ -449,6 +449,26 @@ class CoreTest {
 	}
 
 	@Test
+	void countsHowManyRollsASixTook(@TempDir Path folder) throws Exception {
+		Config config = new Config();
+		assertEquals(1, config.rollsForSix(DiceKind.ARCHFIEND));
+		for (int face : new int[] {1, 5, 7}) config.countRoll(parse("Your Archfiend Dice rolled a " + face + "!").orElseThrow());
+		config.countRoll(parse("Your High Class Archfiend Dice rolled a 2!").orElseThrow());
+		assertEquals(4, config.rollsForSix(DiceKind.ARCHFIEND));
+		assertEquals(2, config.rollsForSix(DiceKind.HIGH_CLASS));
+		Path file = folder.resolve("config.json");
+		config.save(file);
+		assertEquals(4, Config.load(file).rollsForSix(DiceKind.ARCHFIEND));
+		config.countRoll(parse("Your Archfiend Dice rolled a 6!").orElseThrow());
+		assertEquals(1, config.rollsForSix(DiceKind.ARCHFIEND));
+		assertEquals(2, config.rollsForSix(DiceKind.HIGH_CLASS));
+
+		// From before the streak was kept.
+		Files.writeString(file, "{\"diceLogs\":{\"ARCHFIEND\":{\"faces\":[3,2,0,0,0,0,0]}}}");
+		assertEquals(6, Config.load(file).rollsForSix(DiceKind.ARCHFIEND));
+	}
+
+	@Test
 	void usedUpDiceCountOnceTheirPriceIsKnown() {
 		DiceLog log = new DiceLog();
 		log.add(DiceKind.ARCHFIEND, 6, 666_666);
@@ -552,6 +572,7 @@ class CoreTest {
 		assertFalse(table.find("Snake Rune I").orElseThrow().skin().isEmpty());
 		assertNotEquals(table.find("Archfiend Dice"), table.find("High Class Archfiend Dice"));
 		assertTrue(table.find("Lucky Sock").isEmpty());
+		assertEquals(List.of("First Master Star"), table.search("first master star", 1));
 	}
 
 	private static List<String> fillerNames(String line) {

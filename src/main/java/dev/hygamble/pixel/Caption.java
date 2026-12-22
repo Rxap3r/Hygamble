@@ -8,10 +8,11 @@ import java.util.List;
  * The name of a drop in chunky raised letters, which flip in one after another.
  *
  * @param coins what it is worth, counted up below the name, or 0; negative for a loss
+ * @param note small line below the coins, or null
  * @param effects whether the amount may be celebrated
  * @param rainbow whether the highest level may leave the drop's own colour behind; off for dyes
  */
-public record Caption(Letters letters, String text, boolean rainbow, long coins, boolean effects) {
+public record Caption(Letters letters, String text, boolean rainbow, long coins, String note, boolean effects) {
 	private static final int DARK = 0x0B0810;
 	/** How far the letters stick out, in pixels. */
 	private static final int DEPTH = 2;
@@ -19,6 +20,7 @@ public record Caption(Letters letters, String text, boolean rainbow, long coins,
 	/** Long names flip faster, so the last letter never starts later than this. */
 	private static final double LONGEST_WAIT = 0.4;
 	private static final double FLIP = 0.38;
+	private static final double NOTE_DELAY = 1;
 
 	/** @param t seconds since the result was revealed */
 	void draw(Raster r, int cx, int top, int limit, Theme theme, int color, int level, double t, double exit) {
@@ -45,7 +47,11 @@ public record Caption(Letters letters, String text, boolean rainbow, long coins,
 			index += line.length();
 		}
 
-		if (coins != 0 && exit < 0.5) amount(r, cx, top + Math.min(2, lines.size()) * (Letters.HEIGHT * cell + DEPTH + 1) + 1, limit, t);
+		int below = top + Math.min(2, lines.size()) * (Letters.HEIGHT * cell + DEPTH + 1) + 1;
+		if (coins != 0 && exit < 0.5) amount(r, cx, below, limit, t);
+		if (note != null && exit < 0.5 && t > NOTE_DELAY) {
+			flat(r, note, cx - letters.width(note) / 2, below + (coins == 0 ? 0 : Letters.HEIGHT * 2 + 4), 1, 0xFFFFFF);
+		}
 		if (level >= 2) glitter(r, cx, top, letters.width(lines.getFirst()) * cell, Letters.HEIGHT * cell * Math.min(2, lines.size()), level, t, exit);
 	}
 
@@ -72,6 +78,11 @@ public record Caption(Letters letters, String text, boolean rainbow, long coins,
 			if (done > 0.4 && size >= 3) color = Color.mix(color, 0xFFFFFF, 0.25 + 0.25 * Math.sin(t * 6));
 		}
 		int left = cx - letters.width(line) * cell / 2 + dx;
+		flat(r, line, left, y + dy, cell, color);
+	}
+
+	/** Plain letters with a dark edge. */
+	private void flat(Raster r, String line, int left, int y, int cell, int color) {
 		for (int pass = 0; pass < 3; pass++) {
 			int x = left;
 			for (char c : line.toCharArray()) {
@@ -79,9 +90,9 @@ public record Caption(Letters letters, String text, boolean rainbow, long coins,
 					for (int px = 0; px < letters.width(c) * cell; px++) {
 						if (!letters.at(c, px / cell, py / cell)) continue;
 						if (pass == 0) {
-							for (int oy = -1; oy <= 2; oy++) for (int ox = -1; ox <= 1; ox++) r.paint(x + px + ox, y + py + dy + oy, DARK);
+							for (int oy = -1; oy <= 2; oy++) for (int ox = -1; ox <= 1; ox++) r.paint(x + px + ox, y + py + oy, DARK);
 						} else {
-							r.paint(x + px, y + py + dy + 2 - pass, pass == 1 ? Color.scale(color, 0.45) : color);
+							r.paint(x + px, y + py + 2 - pass, pass == 1 ? Color.scale(color, 0.45) : color);
 						}
 					}
 				}

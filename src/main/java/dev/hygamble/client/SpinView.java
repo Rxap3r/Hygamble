@@ -156,12 +156,15 @@ final class SpinView {
 		}
 	}
 
-	/** @param coins amount to count up below the name, or 0 */
-	static Caption caption(DropEvent event, long coins) {
+	/**
+	 * @param coins amount to count up below the name, or 0
+	 * @param note small line below that, or null
+	 */
+	static Caption caption(DropEvent event, long coins, String note) {
 		Letters letters = Icons.letters();
 		if (letters == null) return null;
 		String text = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() + "!" : event.item();
-		return new Caption(letters, text, event.kind() != DropEvent.Kind.DYE, coins, HygambleClient.config().effects);
+		return new Caption(letters, text, event.kind() != DropEvent.Kind.DYE, coins, note, HygambleClient.config().effects);
 	}
 
 	private void upload() {

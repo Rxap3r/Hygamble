@@ -63,8 +63,10 @@ final class DicePage extends MenuPage {
 		graphics.text(font, "Profit", left + 9, y, 0xFFFFFFFF);
 		graphics.text(font, "Average per roll", left + 9, y + LINE, 0xFFFFFFFF);
 		y += LINE * 2;
-		line(graphics, y, "Sixes", logs, l -> l.rolls() == 0 ? "0"
+		y = line(graphics, y, "Sixes", logs, l -> l.rolls() == 0 ? "0"
 				: String.format("%,d (%.0f%%)", l.faces[5], l.faces[5] * 100.0 / l.rolls()));
+		// Each kind has its own streak, so there is none for both.
+		line(graphics, y, "Rolls since last 6", logs, l -> l == logs.getLast() ? "" : String.format("%,d", l.sinceSix));
 	}
 
 	private int line(GuiGraphicsExtractor graphics, int y, String label, List<DiceLog> logs, Function<DiceLog, String> value) {
