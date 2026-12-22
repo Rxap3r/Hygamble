@@ -6,7 +6,7 @@ Which file does what, for finding things quickly. Update it when files move.
 |---|---|
 | `core/` | Pure logic without Minecraft: chat patterns (`DropParser`), saved settings (`Config`), item lists (`Catalog`), odds, and the timing of each animation (`Spin` and its kinds) |
 | `core/Dungeon.java` | Recognises dungeon menus and decides which loot is great |
-| `pixel/` | The small 3D renderer (`Raster`), what is drawn (`Scenes`), item pictures (`Sprite`) and the animated names (`Caption`, `Letters`) |
+| `pixel/` | The small 3D renderer (`Raster`), what is drawn (`Scenes`, `SlotScene`), item pictures (`Sprite`) and the animated names (`Caption`, `Letters`) |
 | `client/HygambleClient.java` | Entry point: chat messages, key, ticking, saving |
 | `client/SpinHud.java` | Queue of drops waiting to spin; releases the chat message after each one |
 | `client/SpinView.java` | Draws scenes on a background thread and puts them on screen |

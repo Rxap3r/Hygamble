@@ -81,7 +81,11 @@ public final class HygambleClient implements ClientModInitializer {
 		String text = message.getString();
 		ActivityTracker.onChat(DropParser.clean(text));
 
-		Optional<DropEvent> event = DropParser.parse(text, Minecraft.getInstance().getUser().getName(), config.triggers());
+		String name = Minecraft.getInstance().getUser().getName();
+		Optional<DropEvent> event = DropParser.parse(text, name, config.triggers());
+		if (event.isEmpty()) {
+			DropParser.unrecognised(text, name).filter(config::noteUnrecognised).ifPresent(line -> markDirty());
+		}
 		if (event.isPresent() && event.get().hasItem()) {
 			String item = event.get().item();
 			if (config.see(item)) markDirty();

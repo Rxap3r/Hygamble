@@ -33,6 +33,7 @@ public final class CasinoScreen extends Screen {
 		TYPES(Tab.DROPS, "Types", TypesPage::new),
 		ITEMS(Tab.DROPS, "Items", ItemsPage::new),
 		MINE(Tab.DROPS, "My drops", MyDropsPage::new),
+		MISSED(Tab.DROPS, "Unrecognised", MissedPage::new),
 		NEW_DROP(Tab.DROPS, null, NewDropPage::new),
 		SETTINGS(Tab.SETTINGS, null, SettingsPage::new);
 

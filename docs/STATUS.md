@@ -19,19 +19,21 @@ git log --oneline origin/main..origin/dev
 
 ## Next
 
-- Try the mod on Hypixel and correct whatever isn't recognised.
+- Try the mod on Hypixel and correct whatever isn't recognised. The page Drops → Unrecognised
+  collects the chat lines for that.
 - Then follow the roadmap in `docs/PROJECT_PLAN.md`.
 
 ## Not tested on a real device or service
 
 - Hypixel: all chat messages, menu titles and item names. Dungeon menu titles come from another
   open-source mod, everything else was written from memory.
+- Whether the "Unrecognised" list catches the right lines: its hints and the filter for other players
+  were written from memory too.
 - Sound, and muting reward jingles. A jingle that arrives before the chat message can't be muted.
 - Smoothness on a normal gaming PC. If drawing is too slow, the detail halves from the next spin on.
 - Custom drops from fishing, slayers and dungeons.
 
 ## Known bugs and open questions
 
-- The slot machine's first drum gives the item away before the other two stop.
 - With small spins, a new item can be seen in the inventory before the spin is over.
 - The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.

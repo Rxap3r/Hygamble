@@ -29,6 +29,17 @@ public final class DropParser {
 			"^(?:\\W\\s*)?(GOOD|GREAT|OUTSTANDING) CATCH! You caught (?:an? )?(.+?)!?$");
 	private static final Pattern CROP = Pattern.compile("^RARE CROP!\\s+(.+?)(?:\\s+\\(.*\\))?$");
 
+	/** Words that hint at a drop in a line no pattern knows. */
+	private static final Pattern HINT = Pattern.compile(
+			"DROP|CATCH|CROP!|RARE|JACKPOT|WOW!|TROPHY|\\bPET\\b|✯|\\bDye\\b|Archfiend|(?i:magic find|dug out|you (?:found|caught|obtained))");
+	/** Chat of other players, private messages and party, guild or island chat. */
+	private static final Pattern PLAYER_CHAT = Pattern.compile(
+			"^(?:(?:Party|Guild|Officer|Co-op|Friend) > .*|(?:From|To) .*|[^:]{0,40}?\\w{1,16}(?: \\[[^\\]]+])?: .*)$");
+	/** Announcements about somebody, such as "[MVP+] Name has obtained ...". */
+	private static final Pattern ABOUT_PLAYER = Pattern.compile(
+			"^(?:WOW! )?(?:\\[[^\\]]+] )*(\\w{1,16}) (?:has |just )?(?:found|obtained|caught|received|unlocked|got|dropped|rolled)\\b.*$");
+	private static final int MAX_LINE = 200;
+
 	private DropParser() {
 	}
 
@@ -82,6 +93,21 @@ public final class DropParser {
 		}
 
 		return Optional.empty();
+	}
+
+	/**
+	 * For a line {@link #parse} does not know: the text to keep if it looks like a drop of this player. Lines by or
+	 * about other players are left out, and the own name is replaced, so the result can be passed on.
+	 */
+	public static Optional<String> unrecognised(String raw, String ownName) {
+		String line = clean(raw).replaceAll("\\s*\\R\\s*", " | ");
+		if (!HINT.matcher(line).find() || PLAYER_CHAT.matcher(line).matches()) return Optional.empty();
+		Matcher about = ABOUT_PLAYER.matcher(line);
+		if (about.matches() && !about.group(1).equalsIgnoreCase(ownName) && !about.group(1).equalsIgnoreCase("You")) {
+			return Optional.empty();
+		}
+		if (!ownName.isEmpty()) line = line.replaceAll("(?i)\\b" + Pattern.quote(ownName) + "\\b", "<me>");
+		return Optional.of(line.length() > MAX_LINE ? line.substring(0, MAX_LINE) + "..." : line);
 	}
 
 	private static DropEvent dye(String name) {

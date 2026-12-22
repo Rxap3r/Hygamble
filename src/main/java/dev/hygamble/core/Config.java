@@ -137,6 +137,19 @@ public class Config {
 				.filter(i -> i.toLowerCase(Locale.ROOT).contains(text)).toList();
 	}
 
+	/** Chat lines that look like a drop but fit no pattern, newest first. They never leave this computer by themselves. */
+	public List<String> unrecognised = new ArrayList<>();
+	private static final int MAX_UNRECOGNISED = 50;
+
+	/** Keeps a line unless the same one, apart from its numbers, is there already. */
+	public boolean noteUnrecognised(String line) {
+		String shape = line.replaceAll("[\\d,.]+", "0");
+		if (unrecognised.stream().anyMatch(l -> l.replaceAll("[\\d,.]+", "0").equals(shape))) return false;
+		unrecognised.addFirst(line);
+		while (unrecognised.size() > MAX_UNRECOGNISED) unrecognised.removeLast();
+		return true;
+	}
+
 	/** Newest first. */
 	public List<Drop> history = new ArrayList<>();
 	private static final int MAX_HISTORY = 60;
@@ -199,6 +212,8 @@ public class Config {
 		itemModes.values().removeIf(Objects::isNull);
 		if (seenItems == null) seenItems = new ArrayList<>();
 		seenItems.removeIf(Objects::isNull);
+		if (unrecognised == null) unrecognised = new ArrayList<>();
+		unrecognised.removeIf(Objects::isNull);
 		if (history == null) history = new ArrayList<>();
 		history.removeIf(d -> d == null || d.name == null);
 		if (theme == null) theme = Theme.FANTASY;

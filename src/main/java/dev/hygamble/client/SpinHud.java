@@ -61,6 +61,7 @@ public final class SpinHud {
 			revealed = false;
 		}
 		if (spin.pollStep(now)) Sounds.tick();
+		if (spin instanceof SlotSpin slots && slots.pollBeat(now)) Sounds.heartbeat();
 		if (!spin.landed(now)) return;
 
 		if (!revealed) {

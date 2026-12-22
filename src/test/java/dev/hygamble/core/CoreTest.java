@@ -54,6 +54,54 @@ class CoreTest {
 	}
 
 	@Test
+	void keepsUnknownLinesThatLookLikeDrops() {
+		for (String line : List.of("TROPHY FISH! You caught a Lavahorse BRONZE.", "§6§lWOW! §r§eYou found a Shiny Thing!",
+				"JACKPOT! Something great", "SUPER DROP! Odd Item (+50% ✯ Magic Find)")) {
+			assertTrue(parse(line).isEmpty(), line);
+			assertEquals(DropParser.clean(line), DropParser.unrecognised(line, "Steve").orElseThrow());
+		}
+		assertEquals("WOW! [MVP+] <me> found a Strange Orb!",
+				DropParser.unrecognised("WOW! [MVP+] Steve found a Strange Orb!", "Steve").orElseThrow());
+		// Nothing written by or about other players, and no ordinary messages.
+		for (String line : List.of("[312] [MVP+] Alex: RARE DROP! Hyperion", "Alex: any rare dye?", "[MVP+] Alex [MOD]: WOW!",
+				"Party > [MVP+] Alex: RARE", "Guild > Alex [GM]: nice DROP", "From [VIP] Alex: PET", "To Alex: RARE DROP! x",
+				"WOW! [MVP+] Alex found a Byzantium Dye #12!", "[MVP+] Alex has obtained RARE Thing!",
+				"Warping you to your island...")) {
+			assertTrue(DropParser.unrecognised(line, "Steve").isEmpty(), line);
+		}
+
+		Config config = new Config();
+		assertTrue(config.noteUnrecognised("SUPER DROP! Orb (+50%)"));
+		assertFalse(config.noteUnrecognised("SUPER DROP! Orb (+1,250%)"));
+		for (char c = 'a'; c <= 'z'; c++) for (int i = 0; i < 3; i++) config.noteUnrecognised("DROP " + c + "x".repeat(i));
+		assertEquals(50, config.unrecognised.size());
+		assertEquals("DROP zxx", config.unrecognised.getFirst());
+	}
+
+	/** The item must stay secret until all three tiles are turned over together. */
+	@Test
+	void slotMachineKeepsTheSecretToTheEnd() {
+		SlotSpin real = SlotSpin.jackpot(new Entry("win", 1), Catalog.dyeEntries(), 1000, new Random(1));
+		real.start(0);
+		for (int drum = 0; drum < SlotSpin.DRUMS; drum++) {
+			assertEquals(1, real.drumProgress(drum, 750));
+			assertTrue(real.isCovered(drum, (int) Math.round(real.position(drum, 750))));
+		}
+		assertEquals(0, real.turned(890));
+		assertEquals(1, real.turned(1000));
+		assertFalse(real.pollBeat(700));
+		assertTrue(real.pollBeat(760));
+		assertFalse(real.pollBeat(770));
+		assertTrue(real.pollBeat(850));
+		assertFalse(real.pollBeat(950));
+
+		Entry a = new Entry("a", 1);
+		SlotSpin casino = new SlotSpin(List.of(a, a, a), Catalog.dyeEntries(), 1000, new Random(1));
+		casino.start(0);
+		assertFalse(casino.isCovered(0, (int) Math.round(casino.position(0, 600))));
+	}
+
+	@Test
 	void customTriggerUsesCaptureGroup() {
 		var trigger = new DropParser.Trigger(Pattern.compile("^LOOT! (.+)$"), "Loot", 1, false);
 		assertEquals("Shiny Orb", DropParser.parse("LOOT! Shiny Orb", "Steve", List.of(trigger)).orElseThrow().item());
@@ -251,7 +299,7 @@ class CoreTest {
 				"onlyOnSkyblock", "drops", "pets", "dyes", "dice", "catches", "crops", "customDropsEnabled",
 				"dungeon", "sounds", "minDropTier", "spinMillis", "effects", "focus", "theme", "hudX", "hudY",
 				"hudScale", "small", "smallX", "smallY", "smallScale", "coins", "wagered", "won", "realSpins",
-				"customDrops", "chatTriggers", "itemModes", "seenItems", "history")));
+				"customDrops", "chatTriggers", "itemModes", "seenItems", "history", "unrecognised")));
 	}
 
 	@Test

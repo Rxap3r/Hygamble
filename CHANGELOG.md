@@ -6,6 +6,11 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+- The slot machine keeps the secret to the end: its drums stop on covered tiles, which are turned over
+  together. Before, the first drum already gave the item away.
+- New page **Drops → Unrecognised**: chat lines that look like a drop but aren't known to the mod, with a
+  button to copy them. Other players' messages are left out.
+
 ## [0.9.0] - 2026-12-22
 
 - New menu with four tabs: Play, History, Drops and Settings. Switches show green for on and grey for off, and a line at the bottom explains each setting.

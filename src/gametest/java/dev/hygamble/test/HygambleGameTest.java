@@ -56,6 +56,13 @@ public class HygambleGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("/scoreboard players set Coins sb 1");
 			context.waitFor(c -> HygambleClient.active(), TIMEOUT);
 
+			String odd = "TROPHY FISH! You caught a Lavahorse BRONZE.";
+			send(world, odd);
+			send(world, "Alex: RARE DROP! please");
+			context.waitFor(c -> !config().unrecognised.isEmpty(), TIMEOUT);
+			context.waitTicks(5);
+			check(context.computeOnClient(c -> config().unrecognised).equals(List.of(odd)), "wrong lines on the unrecognised list");
+
 			// Plain rare drops stay in chat until the player lowers the tier.
 			send(world, "RARE DROP! Enchanted Bone (+300% ✯ Magic Find)");
 			context.waitTicks(5);
@@ -75,6 +82,8 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitTicks(15);
 			check(context.computeOnClient(c -> HygambleClient.focused() && HygambleClient.muting()), "focus mode is off");
 			context.takeScreenshot("1_slots_spinning");
+			context.waitTicks(23);
+			context.takeScreenshot("1_slots_covered");
 			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
 			context.waitTicks(16);
 			context.takeScreenshot("2_slots_landed");
@@ -133,6 +142,14 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> config().customDrops.size()) == 1, "deleted without asking");
 			context.clickScreenButton("Sure?");
 			check(context.computeOnClient(c -> config().customDrops.isEmpty()), "the drop was not deleted");
+			shot(context, "Unrecognised", "8_unrecognised");
+			context.clickScreenButton("Copy all");
+			check(context.computeOnClient(c -> c.keyboardHandler.getClipboard()).equals(odd), "the list was not copied");
+			context.clickScreenButton("Clear list");
+			context.clickScreenButton("Sure?");
+			check(context.computeOnClient(c -> config().unrecognised.isEmpty()), "the list was not cleared");
+			context.waitTicks(2);
+			context.takeScreenshot("8_unrecognised_empty");
 			shot(context, "Items", "8_items");
 			context.getInput().setCursorPos(427, 404);
 			context.getInput().pressMouse(0);

@@ -32,15 +32,14 @@ owner picks it. Size: S = small, M = medium, L = large.
 ### 0.10: right on Hypixel
 
 - [ ] Correct every chat message, menu title and item name that turns out wrong. (M)
-- [ ] "Unrecognised" list in the menu: chat lines that look like a drop but didn't spin, with a copy
+- [x] "Unrecognised" list in the menu: chat lines that look like a drop but didn't spin, with a copy
       button. Stays on the player's computer and leaves out other players' lines. (S)
 - [ ] Hold spins back while a boss fight is going on, then play them. Needs a reliable sign for a
       fight; the drop message must never get lost. (M)
 
 ### 1.0: first public release
 
-- [ ] Suspense in the slot machine: today the first drum already gives the item away, because all
-      three match. Drums stop covered and are turned over together at the end. (M)
+- [x] Suspense in the slot machine: drums stop covered and are turned over together at the end. (M)
 - [ ] Volume slider instead of sounds on or off. (S)
 - [ ] "Reduced flashing" setting: no white flashes, screen glow or shaking. (S)
 - [ ] First start: a short welcome with the design choice and a test spin. (S)
