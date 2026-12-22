@@ -31,11 +31,11 @@ final class MoveScreen extends Screen {
 
 	@Override
 	protected void init() {
-		addRenderableWidget(new ThemedButton(width / 2 - 82, height - 26, 80, "Reset", false, b -> {
+		addRenderableWidget(new ThemedButton(width / 2 - 82, height - 28, 80, "Reset", false, b -> {
 			config.resetPlace();
 			HygambleClient.markDirty();
 		}));
-		addRenderableWidget(new ThemedButton(width / 2 + 2, height - 26, 80, "Done", false, b -> onClose()));
+		addRenderableWidget(new ThemedButton(width / 2 + 2, height - 28, 80, "Done", false, b -> onClose()));
 	}
 
 	@Override
@@ -55,9 +55,11 @@ final class MoveScreen extends Screen {
 		graphics.outline(0, 0, Scenes.WIDTH, Scenes.HEIGHT, 0xFF000000 | config.theme.trim);
 		graphics.pose().popMatrix();
 
+		// Behind the text and buttons, or the hearts and hotbar would shine through.
+		ThemedButton.slab(graphics, width / 2 - 120, height - 46, 240, 43, 3, config.theme.panel, config.theme.trim);
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		graphics.centeredText(font, String.format("Drag to move, scroll to resize (%.0f%%)", SpinHud.scale(width, height) * 100),
-				width / 2, height - 38, 0xFFFFFFFF);
+				width / 2, height - 40, 0xFFFFFFFF);
 	}
 
 	@Override

@@ -6,7 +6,6 @@ import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
 import dev.hygamble.core.DiceGame;
 import dev.hygamble.core.DiceSpin;
-import dev.hygamble.core.DropParser;
 import dev.hygamble.core.Entry;
 import dev.hygamble.core.ItemMode;
 import dev.hygamble.core.ReelSpin;
@@ -23,8 +22,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -34,10 +31,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
-/** Play-money games, recent drops, custom drops and the settings. */
+/** The menu: play-money games, recent drops, what spins, and the settings. */
 public final class CasinoScreen extends Screen {
 	private enum Tab {
-		DICE("Dice"), DYES("Dyes"), SLOTS("Slots"), RECENT("Recent"), ITEMS("Items"), CUSTOM("Custom"), SETTINGS("Settings");
+		PLAY("Play"), HISTORY("History"), DROPS("Drops"), SETTINGS("Settings");
 
 		final String title;
 
@@ -46,9 +43,36 @@ public final class CasinoScreen extends Screen {
 		}
 	}
 
+	private enum Page {
+		DICE(Tab.PLAY, "Dice"), DYES(Tab.PLAY, "Dyes"), SLOTS(Tab.PLAY, "Slots"),
+		HISTORY(Tab.HISTORY, null),
+		TYPES(Tab.DROPS, "Types"), ITEMS(Tab.DROPS, "Items"), MINE(Tab.DROPS, "My drops"), NEW_DROP(Tab.DROPS, null),
+		SETTINGS(Tab.SETTINGS, null);
+
+		final Tab tab;
+		/** Name in the second row of tabs, or null if it is not listed there. */
+		final String title;
+
+		Page(Tab tab, String title) {
+			this.tab = tab;
+			this.title = title;
+		}
+
+		static Page first(Tab tab) {
+			return Arrays.stream(values()).filter(p -> p.tab == tab).findFirst().orElseThrow();
+		}
+	}
+
+	/** Where the content starts on pages with and without a second row of tabs. */
+	private static final int CONTENT = 65;
+	private static final int ROW = 18;
+	private static final int LIST_ROW = 21;
+	private static final int[] ODDS = {10, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000, 1_000_000};
+	private static final int[] COLORS = {0xFF55FF, 0xFFAA00, 0x55FFFF, 0x55FF55, 0xFF5555, 0xFFFF55, 0x5555FF, 0xFFFFFF};
+	private static final String[] COLOR_NAMES = {"Pink", "Gold", "Aqua", "Green", "Red", "Yellow", "Blue", "White"};
 	private static final int SPIN_MILLIS = 3000;
 	private static final long[] BETS = {Config.MIN_BET, 10_000, 100_000, 1_000_000, 10_000_000};
-	private static Tab tab = Tab.DICE;
+	private static Page page = Page.DICE;
 	private static int betIndex = 1;
 
 	private final Config config = HygambleClient.config();
@@ -59,6 +83,11 @@ public final class CasinoScreen extends Screen {
 	private String query = "";
 	private List<String> shownItems = List.of();
 	private final List<Button> itemButtons = new ArrayList<>();
+	private final List<SettingRow> rows = new ArrayList<>();
+	/** The drop being made on its own page. */
+	private CustomDrop draft = new CustomDrop();
+	/** Asked to be deleted once; a second click does it. */
+	private CustomDrop doomed;
 	private final List<Button> playButtons = new ArrayList<>();
 	private DiceGame diceGame = DiceGame.ARCHFIEND;
 	private int left;
@@ -74,32 +103,36 @@ public final class CasinoScreen extends Screen {
 	@Override
 	protected void init() {
 		playButtons.clear();
+		itemButtons.clear();
+		rows.clear();
 		left = Math.max(4, width / 2 - 180);
 		right = width - left;
 		int tabWidth = (right - left - 12) / Tab.values().length;
-		int x = left + 6;
-		for (Tab t : Tab.values()) {
-			Button button = button(x, 24, tabWidth - 2, t.title, tab == t, b -> {
-				tab = t;
-				spin = null;
-				scroll = 0;
-				rebuildWidgets();
-			});
-			button.active = tab != t;
-			x += tabWidth;
+		for (Tab tab : Tab.values()) {
+			button(left + 7 + tab.ordinal() * tabWidth, 24, tabWidth - 2, tab.title, page.tab == tab, b -> open(Page.first(tab)))
+					.active = page.tab != tab || page == Page.NEW_DROP;
+		}
+		int x = left + 8;
+		for (Page p : Page.values()) {
+			if (p.tab != page.tab || p.title == null) continue;
+			int width = font.width(p.title) + 20;
+			addRenderableWidget(new SubTab(x, 47, width, p.title, page == p || p == Page.MINE && page == Page.NEW_DROP, b -> open(p)));
+			x += width + 2;
 		}
 
-		switch (tab) {
+		switch (page) {
 			case DICE -> {
 				playButton(-152, 100, "Roll Archfiend", () -> rollDice(DiceGame.ARCHFIEND));
 				playButton(52, 100, "Roll High Class", () -> rollDice(DiceGame.HIGH_CLASS));
 			}
 			case DYES -> playButton(-152, 100, "Roll a dye", this::rollDye);
 			case SLOTS -> playButton(-152, 100, "Spin", this::rollSlots);
-			case SETTINGS -> initSettings();
-			case CUSTOM -> initCustom();
+			case TYPES -> initTypes();
 			case ITEMS -> initItems();
-			case RECENT -> { }
+			case MINE -> initMine();
+			case NEW_DROP -> initNewDrop();
+			case SETTINGS -> initSettings();
+			case HISTORY -> { }
 		}
 
 		if (isGame()) {
@@ -108,36 +141,92 @@ public final class CasinoScreen extends Screen {
 		}
 	}
 
+	private void open(Page next) {
+		page = next;
+		spin = null;
+		scroll = 0;
+		doomed = null;
+		rebuildWidgets();
+	}
+
 	private void initSettings() {
-		int[] slot = {0};
-		setting(slot, () -> "Design: " + config.theme.title, () -> config.theme = config.theme.next());
-		button(width / 2 + 2, 48, 150, "Move spin display", false, b -> minecraft.gui.setScreen(new MoveScreen()));
-		slot[0]++;
-		toggle(slot, "Full effects", () -> config.effects, v -> config.effects = v);
-		setting(slot, () -> String.format(Locale.ROOT, "Spin time: %.1fs", config.spinMillis / 1000.0),
-				() -> config.spinMillis = config.spinMillis >= 8000 ? 1500 : config.spinMillis + 500);
-		toggle(slot, "Drops", () -> config.drops, v -> config.drops = v);
-		setting(slot, () -> "Drops from: " + DropParser.TIERS.get(config.minDropTier).replace("PRAY TO ", ""),
-				() -> config.minDropTier = (config.minDropTier + 1) % DropParser.TIERS.size());
-		toggle(slot, "Pets", () -> config.pets, v -> config.pets = v);
-		toggle(slot, "Dyes", () -> config.dyes, v -> config.dyes = v);
-		toggle(slot, "Archfiend dice", () -> config.dice, v -> config.dice = v);
-		toggle(slot, "Fishing catches", () -> config.catches, v -> config.catches = v);
-		toggle(slot, "Rare crops", () -> config.crops, v -> config.crops = v);
-		toggle(slot, "Custom drops", () -> config.customDropsEnabled, v -> config.customDropsEnabled = v);
-		setting(slot, () -> "Dungeon cards: " + config.dungeon.title, () -> config.dungeon = config.dungeon.next());
-		toggle(slot, "Sounds", () -> config.sounds, v -> config.sounds = v);
-		setting(slot, () -> "Spins: " + (config.small ? "Small" : config.focus ? "Hide the rest" : "Keep the HUD"), () -> {
-			// Hide the rest, keep the HUD, small, and round again.
-			boolean next = !config.small && !config.focus;
-			config.focus = config.small;
-			config.small = next;
-		});
-		toggle(slot, "Only on SkyBlock", () -> config.onlyOnSkyblock, v -> config.onlyOnSkyblock = v);
+		int[] y = {57};
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Design", () -> "Colours and style of the menu and the animations.",
+				() -> config.theme.title, d -> config.theme = config.theme.next()), y);
+		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Confetti and glow", "Extra confetti, coins and glowing edges for the rarest drops.",
+				() -> config.effects, () -> config.effects = !config.effects), y);
+		y[0] = 107;
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Size", this::sizeHelp, () -> SIZES[size()], d -> setSize(size() + d)), y);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Length", () -> "How long the slot machine spins. The reel and dice are shorter.",
+				() -> String.format(Locale.ROOT, "%.1f s", config.spinMillis / 1000.0),
+				d -> config.spinMillis = 1500 + Math.floorMod((config.spinMillis - 1500) / 500 + d, 14) * 500), y);
+		row(SettingRow.action(left + 7, y[0], rowWidth(), "Position", "Drag the animation where you want it and scroll to resize.",
+				"Move...", () -> minecraft.gui.setScreen(new MoveScreen())), y);
+		y[0] = 175;
+		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Sounds", "Sounds made by this mod.",
+				() -> config.sounds, () -> config.sounds = !config.sounds), y);
+		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Only on SkyBlock", "Turn off to use the mod on other servers and in single player.",
+				() -> config.onlyOnSkyblock, () -> config.onlyOnSkyblock = !config.onlyOnSkyblock), y);
+	}
+
+	private static final String[] SIZES = {"Full screen", "Big", "Small"};
+
+	private int size() {
+		return config.small ? 2 : config.focus ? 0 : 1;
+	}
+
+	private void setSize(int size) {
+		int next = Math.floorMod(size, SIZES.length);
+		config.small = next == 2;
+		config.focus = next == 0;
+	}
+
+	private String sizeHelp() {
+		return switch (size()) {
+			case 0 -> "Hides chat and HUD until the animation is over.";
+			case 1 -> "Big animation, with your chat and HUD still visible.";
+			default -> "Small in a corner, so you can keep playing.";
+		};
+	}
+
+	private void initTypes() {
+		int[] y = {CONTENT};
+		List<String> levels = List.of("Off", "All", "Very rare +", "Crazy rare +", "Insane +", "RNGesus only");
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Rare drops", () -> "Which RARE DROP! messages spin. Lower ones just appear in chat.",
+				() -> levels.get(config.drops ? config.minDropTier + 1 : 0), d -> {
+					int level = Math.floorMod((config.drops ? config.minDropTier + 1 : 0) + d, levels.size());
+					config.drops = level > 0;
+					if (level > 0) config.minDropTier = level - 1;
+				}), y);
+		type(y, "Pets", "Pets that drop for you.", () -> config.pets, () -> config.pets = !config.pets);
+		type(y, "Dyes", "Dyes you find yourself, not those of other players.", () -> config.dyes, () -> config.dyes = !config.dyes);
+		type(y, "Archfiend Dice", "Rolls of your Archfiend and High Class Dice.", () -> config.dice, () -> config.dice = !config.dice);
+		type(y, "Fishing treasure", "Good, great and outstanding catches.", () -> config.catches, () -> config.catches = !config.catches);
+		type(y, "Rare crops", "RARE CROP! messages while farming.", () -> config.crops, () -> config.crops = !config.crops);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Dungeon chests", () -> switch (config.dungeon) {
+			case EVERY_RUN -> "Three cards to open, once per run and for great loot.";
+			case GREAT_ONLY -> "Three cards to open, only if there is great loot inside.";
+			case OFF -> "Reward chests open normally.";
+		}, () -> config.dungeon.title, d -> config.dungeon = d > 0 ? config.dungeon.next() : config.dungeon.next().next()), y);
+		type(y, "My own drops", "Made-up drops from the My drops page.",
+				() -> config.customDropsEnabled, () -> config.customDropsEnabled = !config.customDropsEnabled);
+	}
+
+	private void type(int[] y, String label, String help, BooleanSupplier get, Runnable flip) {
+		row(SettingRow.toggle(left + 7, y[0], rowWidth(), label, help, get, flip), y);
+	}
+
+	private void row(SettingRow row, int[] y) {
+		rows.add(addRenderableWidget(row));
+		y[0] += ROW;
+	}
+
+	private int rowWidth() {
+		return right - left - 14;
 	}
 
 	private void initItems() {
-		EditBox search = new EditBox(font, left + 8, height - 30, right - left - 16, 18, Component.literal("Search items"));
+		EditBox search = new EditBox(font, left + 8, height - 47, right - left - 16, 18, Component.literal("Search items"));
 		search.setHint(Component.literal("Search items..."));
 		search.setValue(query);
 		search.setResponder(text -> {
@@ -155,44 +244,110 @@ public final class CasinoScreen extends Screen {
 		itemButtons.forEach(this::removeWidget);
 		itemButtons.clear();
 		List<String> items = config.items(query);
-		int rows = Math.max(0, (height - 84) / 22);
-		shownItems = items.subList(Math.min(scroll, items.size()), Math.min(scroll + rows, items.size()));
+		shownItems = items.subList(Math.min(scroll, items.size()), Math.min(scroll + listRows(), items.size()));
 		for (int row = 0; row < shownItems.size(); row++) {
 			String item = shownItems.get(row);
-			itemButtons.add(button(right - 68, 50 + row * 22, 60, config.mode(item).title, config.mode(item) != ItemMode.AUTO, b -> {
+			itemButtons.add(button(right - 100, CONTENT + row * LIST_ROW, 84, config.mode(item).title, config.mode(item) != ItemMode.AUTO, b -> {
 				config.setMode(item, config.mode(item).next());
 				HygambleClient.markDirty();
 				listItems();
 			}));
 		}
+		if (items.isEmpty()) {
+			itemButtons.add(button(width / 2 - 60, CONTENT + 36, 120, "Add this item", false, b -> {
+				if (config.see(query)) HygambleClient.markDirty();
+				listItems();
+			}));
+		}
 	}
 
-	private void initCustom() {
+	private int listRows() {
+		return Math.max(1, (height - 50 - CONTENT) / LIST_ROW);
+	}
+
+	private void initMine() {
 		for (int row = 0; row < customRows(); row++) {
 			CustomDrop drop = config.customDrops.get(row + scroll);
-			button(right - 84, 50 + row * 22, 76, drop.slots ? "Slot machine" : "Reel", false, b -> {
+			int y = CONTENT + row * LIST_ROW;
+			button(right - 146, y, 84, drop.slots ? "Slot machine" : "Reel", false, b -> {
 				drop.slots = !drop.slots;
 				HygambleClient.markDirty();
 				rebuildWidgets();
 			});
+			button(right - 60, y, 44, drop == doomed ? "Sure?" : "Delete", drop == doomed, b -> {
+				if (drop == doomed) {
+					config.customDrops.remove(drop);
+					scroll = Math.max(0, Math.min(scroll, config.customDrops.size() - listRows()));
+					HygambleClient.markDirty();
+				}
+				doomed = drop == doomed ? null : drop;
+				rebuildWidgets();
+			});
 		}
+		button(width / 2 - 60, height - 48, 120, "New drop...", false, b -> {
+			draft = new CustomDrop();
+			draft.source = CustomDrop.Source.KILL;
+			open(Page.NEW_DROP);
+		});
+	}
+
+	private void initNewDrop() {
+		EditBox name = new EditBox(font, left + 8, CONTENT, right - left - 16, 18, Component.literal("Name"));
+		name.setHint(Component.literal("Name of your drop..."));
+		name.setMaxLength(40);
+		name.setValue(draft.name);
+		addRenderableWidget(name);
+		int[] y = {CONTENT + 23};
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Comes from", () -> "What you have to do for a chance to get it.",
+				() -> sourceName(draft.source), d -> {
+					CustomDrop.Source[] all = CustomDrop.Source.values();
+					draft.source = all[Math.floorMod(draft.source.ordinal() + d, all.length)];
+				}), y);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Chance", () -> "How rare it is, each time you do that.",
+				() -> String.format("1 in %,d", draft.oneIn), d -> draft.oneIn = step(ODDS, draft.oneIn, d)), y);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Colour", () -> "Colour of its name and the light behind it.",
+				() -> COLOR_NAMES[indexOf(COLORS, draft.color)], d -> draft.color = step(COLORS, draft.color, d)), y);
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Animation", () -> "The quick card reel or the big slot machine.",
+				() -> draft.slots ? "Slot machine" : "Reel", d -> draft.slots = !draft.slots), y);
+
+		Button create = button(width / 2 - 102, height - 48, 100, "Create", false, b -> {
+			draft.name = draft.name.strip();
+			config.customDrops.add(draft);
+			HygambleClient.markDirty();
+			open(Page.MINE);
+			scroll = Math.max(0, config.customDrops.size() - listRows());
+			rebuildWidgets();
+		});
+		create.active = !draft.name.isBlank();
+		name.setResponder(text -> {
+			draft.name = text;
+			create.active = !text.isBlank();
+		});
+		button(width / 2 + 2, height - 48, 100, "Cancel", false, b -> open(Page.MINE));
+	}
+
+	private static int step(int[] values, int current, int direction) {
+		return values[Math.floorMod(indexOf(values, current) + direction, values.length)];
+	}
+
+	private static int indexOf(int[] values, int value) {
+		for (int i = 0; i < values.length; i++) if (values[i] == value) return i;
+		return 0;
+	}
+
+	private static String sourceName(CustomDrop.Source source) {
+		return switch (source) {
+			case ANY -> "Anything";
+			case KILL -> "Kills";
+			case BLOCK -> "Breaking blocks";
+			case FISH -> "Fishing";
+			case SLAYER -> "Slayer bosses";
+			case DUNGEON -> "Dungeon runs";
+		};
 	}
 
 	private int customRows() {
-		return Math.min(config.customDrops.size() - scroll, Math.max(0, (height - 78) / 22));
-	}
-
-	private void toggle(int[] slot, String label, BooleanSupplier get, Consumer<Boolean> set) {
-		setting(slot, () -> label + ": " + (get.getAsBoolean() ? "ON" : "OFF"), () -> set.accept(!get.getAsBoolean()));
-	}
-
-	private void setting(int[] slot, Supplier<String> label, Runnable change) {
-		int index = slot[0]++;
-		button(width / 2 + (index % 2 == 0 ? -152 : 2), 48 + index / 2 * 22, 150, label.get(), false, b -> {
-			change.run();
-			HygambleClient.markDirty();
-			b.setMessage(Component.literal(label.get()));
-		});
+		return Math.max(0, Math.min(config.customDrops.size() - scroll, listRows()));
 	}
 
 	private Button button(int x, int y, int width, String label, boolean selected, Button.OnPress press) {
@@ -204,7 +359,7 @@ public final class CasinoScreen extends Screen {
 	}
 
 	private boolean isGame() {
-		return tab == Tab.DICE || tab == Tab.DYES || tab == Tab.SLOTS;
+		return page.tab == Tab.PLAY;
 	}
 
 	private void rollDice(DiceGame game) {
@@ -277,11 +432,69 @@ public final class CasinoScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		panel(graphics);
-		if (isGame()) extractGame(graphics);
-		else if (tab == Tab.RECENT) extractRecent(graphics);
-		else if (tab == Tab.CUSTOM) extractCustom(graphics);
-		else if (tab == Tab.ITEMS) extractItems(graphics);
+		switch (page) {
+			case DICE, DYES, SLOTS -> extractGame(graphics);
+			case HISTORY -> extractRecent(graphics);
+			case ITEMS -> extractItems(graphics);
+			case MINE -> extractCustom(graphics);
+			case SETTINGS -> {
+				heading(graphics, "Look", 47);
+				heading(graphics, "Animation", 97);
+				heading(graphics, "General", 165);
+			}
+			case TYPES, NEW_DROP -> { }
+		}
+		if (page.tab != Tab.PLAY && page != Page.HISTORY) help(graphics, mouseX, mouseY);
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
+	}
+
+	private void heading(GuiGraphicsExtractor graphics, String text, int y) {
+		graphics.text(font, text, left + 8, y, 0xFF000000 | config.theme.text);
+		graphics.fill(left + 13 + font.width(text), y + 4, right - 8, y + 5, line());
+	}
+
+	private int line() {
+		return 0xFF000000 | Color.mix(config.theme.panel, config.theme.trim, 0.3);
+	}
+
+	/** One line at the bottom that explains what the mouse is on. */
+	private void help(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		String text = switch (page) {
+			case ITEMS -> "Default follows the Types page. Click a button to change it.";
+			case MINE -> "Made-up drops, just for fun. They exist only in this mod.";
+			case NEW_DROP -> "Give it a name, then choose how to get it.";
+			default -> "Point at a setting to see what it does.";
+		};
+		for (SettingRow row : rows) if (row.isHoveredOrFocused()) text = row.help();
+		for (SettingRow row : rows) if (row.isHovered()) text = row.help();
+		if (page == Page.ITEMS && mouseX >= left && mouseX < right) {
+			int row = (mouseY - CONTENT) / LIST_ROW;
+			if (mouseY >= CONTENT && row < shownItems.size()) {
+				text = switch (config.mode(shownItems.get(row))) {
+					case AUTO -> "Default: follows the Types page.";
+					case OFF -> "Off: never spins, just a chat message.";
+					case REEL -> "Reel: always spins, with the quick card reel.";
+					case SLOTS -> "Slot machine: always spins, with the big show.";
+				};
+			}
+		}
+		graphics.fill(left + 7, height - 26, right - 7, height - 25, line());
+		// Shrink long lines on narrow windows.
+		float size = Math.min(1, (right - left - 18F) / Math.max(1, font.width(text)));
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(left + 9, height - 22);
+		graphics.pose().scale(size, size);
+		graphics.text(font, text, 0, 0, 0xFFA8A0B8);
+		graphics.pose().popMatrix();
+	}
+
+	/** Shows how far a list is scrolled, if it does not fit. */
+	private void scrollbar(GuiGraphicsExtractor graphics, int top, int bottom, int shown, int total) {
+		if (total <= shown) return;
+		int length = Math.max(8, (bottom - top) * shown / total);
+		int y = top + (bottom - top - length) * scroll / (total - shown);
+		graphics.fill(right - 10, top, right - 7, bottom, line());
+		graphics.fill(right - 10, y, right - 7, y + length, 0xFF000000 | config.theme.trim);
 	}
 
 	private void panel(GuiGraphicsExtractor graphics) {
@@ -309,15 +522,17 @@ public final class CasinoScreen extends Screen {
 			}
 		}
 
+		if (page.tab == Tab.PLAY || page.tab == Tab.DROPS) graphics.fill(left + 7, 60, right - 7, 61, line());
+		graphics.text(font, Component.literal("HYGAMBLE").withStyle(ChatFormatting.BOLD), left + 8, 11, 0xFF000000 | theme.text);
+		if (!isGame()) return;
 		// Do not give the result away through the balance while still spinning.
 		long balance = spinning() ? config.coins - payout : config.coins;
-		graphics.text(font, Component.literal("HYGAMBLE").withStyle(ChatFormatting.BOLD), left + 8, 11, 0xFF000000 | theme.text);
 		String coins = String.format("%,d play coins", balance);
 		graphics.text(font, coins, right - 8 - font.width(coins), 11, 0xFFFFD23C);
 	}
 
 	private void extractGame(GuiGraphicsExtractor graphics) {
-		int top = 47;
+		int top = 63;
 		int bottom = height - 46;
 		int floor = Color.scale(config.theme.panel, 0.55);
 		graphics.fillGradient(left + 6, top, right - 6, bottom, 0xFF000000 | floor,
@@ -360,7 +575,7 @@ public final class CasinoScreen extends Screen {
 
 	private void extractRecent(GuiGraphicsExtractor graphics) {
 		if (config.history.isEmpty()) {
-			graphics.centeredText(font, "Your real drops will show up here.", width / 2, height / 2, 0xFFAAAAAA);
+			graphics.centeredText(font, "Your drops will show up here.", width / 2, height / 2, 0xFFAAAAAA);
 			return;
 		}
 		int columns = recentColumns();
@@ -417,41 +632,44 @@ public final class CasinoScreen extends Screen {
 	private void extractItems(GuiGraphicsExtractor graphics) {
 		for (int row = 0; row < shownItems.size(); row++) {
 			String item = shownItems.get(row);
-			int y = 50 + row * 22;
-			ItemMode mode = config.mode(item);
-			icon(graphics, Icons.get(item), left + 8, y, 1);
-			graphics.text(font, item, left + 30, y + 5, mode == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
+			int y = CONTENT + row * LIST_ROW;
+			icon(graphics, Icons.get(item), left + 9, y + 1, 1);
+			graphics.text(font, item, left + 31, y + 5, config.mode(item) == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
 		}
 		if (shownItems.isEmpty()) {
-			graphics.centeredText(font, "Not known yet. Add it with /gamble item slots <name>", width / 2, height / 2, 0xFFAAAAAA);
+			graphics.centeredText(font, "Not on the list yet.", width / 2, CONTENT + 20, 0xFFAAAAAA);
 		}
+		scrollbar(graphics, CONTENT, CONTENT + listRows() * LIST_ROW - 3, listRows(), config.items(query).size());
 	}
 
 	private void extractCustom(GuiGraphicsExtractor graphics) {
 		for (int row = 0; row < customRows(); row++) {
 			CustomDrop drop = config.customDrops.get(row + scroll);
-			int y = 50 + row * 22;
-			icon(graphics, Icons.get(drop.name), left + 8, y, 1);
-			graphics.text(font, drop.name + " x" + drop.found, left + 30, y, 0xFF000000 | drop.color);
-			graphics.text(font, String.format("1 in %,d per %s", drop.oneIn, drop.source.name().toLowerCase(Locale.ROOT)),
-					left + 30, y + 10, 0xFFAAAAAA);
+			int y = CONTENT + row * LIST_ROW;
+			icon(graphics, Icons.get(drop.name), left + 9, y + 1, 1);
+			graphics.text(font, font.plainSubstrByWidth(drop.name, right - left - 184), left + 31, y, 0xFF000000 | drop.color);
+			graphics.text(font, String.format("%s, 1 in %,d, found %,d", sourceName(drop.source), drop.oneIn, drop.found),
+					left + 31, y + 10, 0xFFAAAAAA);
 		}
-		graphics.centeredText(font, "/gamble custom add <source> <1 in N> <name>", width / 2, height - 22, 0xFFAAAAAA);
+		if (config.customDrops.isEmpty()) {
+			graphics.centeredText(font, "You have no drops of your own yet.", width / 2, CONTENT + 40, 0xFFAAAAAA);
+		}
+		scrollbar(graphics, CONTENT, CONTENT + listRows() * LIST_ROW - 3, listRows(), config.customDrops.size());
 	}
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-		int rows = switch (tab) {
-			case RECENT -> (config.history.size() + recentColumns() - 1) / recentColumns();
-			case CUSTOM -> config.customDrops.size();
-			case ITEMS -> config.items(query).size();
+		int hidden = switch (page) {
+			case HISTORY -> (config.history.size() + recentColumns() - 1) / recentColumns() - Math.max(1, (height - 61) / 58);
+			case MINE -> config.customDrops.size() - listRows();
+			case ITEMS -> config.items(query).size() - listRows();
 			default -> 0;
 		};
-		int next = Math.clamp(scroll - (int) Math.signum(vertical), 0, Math.max(0, rows - 1));
+		int next = Math.clamp(scroll - (int) Math.signum(vertical), 0, Math.max(0, hidden));
 		if (next == scroll) return false;
 		scroll = next;
-		if (tab == Tab.CUSTOM) rebuildWidgets();
-		if (tab == Tab.ITEMS) listItems();
+		if (page == Page.MINE) rebuildWidgets();
+		if (page == Page.ITEMS) listItems();
 		return true;
 	}
 

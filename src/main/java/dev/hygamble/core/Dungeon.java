@@ -11,9 +11,9 @@ import java.util.regex.Pattern;
 public final class Dungeon {
 	/** When the cards are dealt. */
 	public enum Mode {
-		EVERY_RUN("Every run"),
-		GREAT_ONLY("Great loot"),
-		OFF("OFF");
+		EVERY_RUN("Once per run"),
+		GREAT_ONLY("Great loot only"),
+		OFF("Off");
 
 		public final String title;
 

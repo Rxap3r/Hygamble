@@ -3,10 +3,10 @@ package dev.hygamble.core;
 /** What the player wants for one particular item. */
 public enum ItemMode {
 	/** Follow the general settings. */
-	AUTO("Auto"),
+	AUTO("Default"),
 	OFF("Off"),
 	REEL("Reel"),
-	SLOTS("Slots");
+	SLOTS("Slot machine");
 
 	public final String title;
 

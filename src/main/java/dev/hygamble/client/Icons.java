@@ -21,8 +21,8 @@ public final class Icons {
 
 	/** Items whose name does not match a vanilla texture. The first key contained in the name wins. */
 	private static final String[][] KEYWORDS = {
-			{"necron's handle", "stick"}, {"implosion", "tnt"},
-			{"shadow warp", "ender_pearl"}, {"wither shield", "shield"}, {"claymore", "netherite_sword"},
+			{"necron's handle", "stick"}, {"implosion", "fire_charge"},
+			{"shadow warp", "ender_pearl"}, {"wither shield", "netherite_ingot"}, {"claymore", "netherite_sword"},
 			{"giant's sword", "iron_sword"}, {"shadow fury", "diamond_sword"}, {"master star", "nether_star"},
 			{"precursor eye", "ender_eye"}, {"spirit wing", "feather"}, {"last breath", "bow"}, {"warped stone", "flint"},
 			{"thunderlord", "enchanted_book"}, {"one for all", "enchanted_book"}, {"soul eater", "enchanted_book"},
@@ -36,7 +36,14 @@ public final class Icons {
 			{"fermento", "fermented_spider_eye"}, {"lily pad", "lily_pad"}, {"rolled a", "blaze_powder"},
 			{"golden rat", "gold_nugget"}, {"pebble", "flint"}, {"ticket", "paper"},
 			{"exp bottle", "experience_bottle"}, {"book", "enchanted_book"}, {"rune", "amethyst_shard"},
-			{"coin", "gold_nugget"}, {"handle", "stick"}, {"heart", "heart_of_the_sea"}, {"core", "nether_star"},
+			{"antique remedies", "suspicious_stew"}, {"crown", "golden_helmet"}, {"daedalus", "blaze_rod"},
+			{"shelmet", "turtle_helmet"}, {"artifact upgrader", "end_crystal"}, {"swatter", "golden_shovel"},
+			{"chalice", "redstone"}, {"minos relic", "totem_of_undying"}, {"plasma", "glowstone_dust"},
+			{"espresso", "cocoa_beans"}, {"sorrow", "ghast_tear"}, {"transmission tuner", "comparator"},
+			{"volta", "copper_ingot"}, {"wisp", "water_bucket"}, {"wasp", "honeycomb"}, {"souvenir", "nautilus_shell"},
+			{"t-shirt", "leather_chestplate"}, {"master skull", "skull_banner_pattern"}, {"wither helmet", "netherite_helmet"},
+			{"wither chestplate", "netherite_chestplate"}, {"wither leggings", "netherite_leggings"},
+			{"wither boots", "netherite_boots"}, {"coin", "gold_nugget"}, {"handle", "stick"}, {"heart", "heart_of_the_sea"}, {"core", "nether_star"},
 			{"sword", "diamond_sword"}, {"blade", "iron_sword"}, {"bow", "bow"}, {"helmet", "diamond_helmet"},
 			{"chestplate", "diamond_chestplate"}, {"leggings", "diamond_leggings"}, {"boots", "diamond_boots"},
 			{"fragment", "prismarine_shard"}, {"shard", "echo_shard"}, {"scroll", "paper"}, {"egg", "egg"},
@@ -63,6 +70,9 @@ public final class Icons {
 		if (name.endsWith(" Dye")) return Sprite.dye(Catalog.dyeColor(name));
 
 		String lower = name.toLowerCase(Locale.ROOT);
+		if (lower.endsWith(" dice") || lower.startsWith("rolled a ")) {
+			return Sprite.die(lower.startsWith("high") ? 0x8D43E0 : lower.startsWith("sinful") ? 0x3E8E6A : 0xC8202F);
+		}
 		for (String[] keyword : KEYWORDS) {
 			// Known SkyBlock names come before a chance match with a vanilla texture.
 			if (!lower.contains(keyword[0])) continue;
