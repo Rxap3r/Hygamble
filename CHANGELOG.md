@@ -18,6 +18,7 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
   `test drop` is now `test slots`.
 - The Dyes and Slots games have their roll button again, and both dice can be rolled. The buttons were off the
   screen or covered.
+- The dice are no longer cut off by an invisible edge while they roll in.
 - Drops from `/hygamble test` no longer show up in the history or the statistics.
 - Long texts no longer run into the buttons next to them.
 - "Reel" is now called "Quick reel", and every setting and button explains itself when you point at it.

@@ -46,4 +46,4 @@ git log --oneline origin/main..origin/dev
 - With small spins, a new item can be seen in the inventory before the spin is over.
 - The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.
 - The supported Minecraft version is in `gradle.properties` and also in `fabric.mod.json`; change both.
-- `Scenes.java` is just over 400 lines; split it before adding another scene.
+- `Scenes.java` and `Raster.java` are just over 400 lines; split `Scenes.java` before adding another scene.

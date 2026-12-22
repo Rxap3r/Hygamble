@@ -34,15 +34,21 @@ public final class Raster {
 	private final float[] depth;
 	/** Light given off per pixel, 0xRRGGBB, or 0. */
 	private final int[] glow;
+	/** Where the scene begins, in scene pixels. Around it is room for things that reach beyond it. */
+	private final int marginX;
+	private final int marginY;
 	private final double centerX;
 	private final double centerY;
 
-	public Raster(int sceneWidth, int sceneHeight, double centerX, double centerY, int detail) {
+	public Raster(int sceneWidth, int sceneHeight, double centerX, double centerY, int marginX, int marginY,
+			int detail) {
 		this.detail = detail;
-		width = sceneWidth * detail;
-		height = sceneHeight * detail;
-		this.centerX = centerX * detail;
-		this.centerY = centerY * detail;
+		this.marginX = marginX;
+		this.marginY = marginY;
+		width = (sceneWidth + marginX * 2) * detail;
+		height = (sceneHeight + marginY) * detail;
+		this.centerX = (centerX + marginX) * detail;
+		this.centerY = (centerY + marginY) * detail;
 		pixels = new int[width * height];
 		depth = new float[width * height];
 		glow = new int[width * height];
@@ -349,8 +355,8 @@ public final class Raster {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				if (pixels[i] != 0) continue;
-				double dx = x - cx * detail;
-				double dy = y - cy * detail;
+				double dx = x - (cx + marginX) * detail;
+				double dy = y - (cy + marginY) * detail;
 				double falloff = 1 - Math.sqrt(dx * dx + dy * dy) / (radius * detail);
 				int threshold = BAYER[(y & 3) * 4 + (x & 3)];
 				// Most dots are dark whether or not a ray crosses them, which saves the slow part.
@@ -375,7 +381,7 @@ public final class Raster {
 
 	/** Sets one pixel of the scene in front of everything. */
 	void paint(int x, int y, int color) {
-		dot(x * detail, y * detail, detail, color & 0xFFFFFF);
+		dot((x + marginX) * detail, (y + marginY) * detail, detail, color & 0xFFFFFF);
 	}
 
 	private void dot(int left, int top, int size, int color) {

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonParser;
 import dev.hygamble.pixel.Letters;
+import dev.hygamble.pixel.Raster;
+import dev.hygamble.pixel.Scenes;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -350,6 +352,26 @@ class CoreTest {
 		assertFalse(zombie.contains("Judgement Core"));
 		assertTrue(fillerNames("CRAZY RARE DROP! (Spirit Rune I)").contains("Overflux Capacitor"));
 		assertFalse(fillerNames("RARE DROP! Something New").isEmpty());
+	}
+
+	/** The first row of the scene stays free as well, as it can be the edge of the screen. */
+	@Test
+	void theDieIsNeverCutOff() {
+		for (int face = 1; face <= 7; face++) {
+			DiceSpin spin = new DiceSpin(face, 3000);
+			Raster raster = Scenes.canvas(spin, 1);
+			spin.start(0);
+			for (int now = 0; now < 3000; now += 15) {
+				Scenes.draw(raster, spin, Theme.FANTASY, e -> null, 0, 0xFFFFFF, null, 0, now);
+				for (int y = 0; y < raster.height; y++) {
+					assertEquals(0, raster.pixels[y * raster.width], "cut off on the left after " + now);
+					assertEquals(0, raster.pixels[(y + 1) * raster.width - 1], "cut off on the right after " + now);
+				}
+				for (int x = 0; x < raster.width; x++) {
+					assertEquals(0, raster.pixels[Scenes.DIE_TOP * raster.width + x], "too high after " + now);
+				}
+			}
+		}
 	}
 
 	private static List<String> fillerNames(String line) {

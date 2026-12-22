@@ -154,11 +154,15 @@ final class PlayPage extends MenuPage {
 			graphics.centeredText(font, "Play money only. Pick a bet and roll.", width / 2, (top + bottom) / 2 - 4, 0xFFAAAAAA);
 		} else {
 			float scale = Math.min((bottom - top) / (float) Scenes.STAGE, 1.5F);
+			// The whole throw of a die has to fit between the edges.
+			scale = Math.min(scale, (right - left - 12F) / (Scenes.WIDTH + Scenes.side(spin) * 2));
+			graphics.enableScissor(left + 6, top, right - 6, bottom);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(width / 2F - Scenes.WIDTH * scale / 2, top);
 			graphics.pose().scale(scale, scale);
 			view.extract(graphics, scale, spin, level(), resultColor, null, 0, Util.getMillis());
 			graphics.pose().popMatrix();
+			graphics.disableScissor();
 			if (!spinning()) {
 				graphics.centeredText(font, resultText(), width / 2, height - 42,
 						payout > bet ? 0xFF55FF55 : payout == bet ? 0xFFFFFFFF : 0xFFFF5555);

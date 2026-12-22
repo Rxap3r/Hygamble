@@ -40,6 +40,9 @@ final class SpinView {
 	/** Dots per pixel of the scene, see {@link Raster#detail}. */
 	private int detail = 1;
 	private int maxDetail = 4;
+	/** Room around the scene, see {@link Scenes#side}. */
+	private int side;
+	private int top;
 	private Spin fitted;
 	/** Running average, written by the worker. */
 	private volatile double drawMillis;
@@ -74,8 +77,11 @@ final class SpinView {
 			dots = Math.max(1, (int) Math.round(scale * Minecraft.getInstance().getWindow().getGuiScale()));
 			while (dots > maxDetail) dots = dots % 2 == 0 ? dots / 2 : 1;
 		}
-		if (dots == detail || pending != null && !pending.isDone()) return;
+		boolean sameSize = side == Scenes.side(spin) && top == Scenes.top(spin);
+		if (dots == detail && sameSize || pending != null && !pending.isDone()) return;
 		detail = dots;
+		side = Scenes.side(spin);
+		top = Scenes.top(spin);
 		pending = null;
 		drawMillis = 0;
 		// Registering the next texture closes this one.
@@ -93,7 +99,7 @@ final class SpinView {
 			long now) {
 		fit(spin, scale);
 		if (texture == null) {
-			raster = Scenes.canvas(detail);
+			raster = Scenes.canvas(spin, detail);
 			finished = new int[raster.pixels.length];
 			texture = new DynamicTexture(() -> id.toString(), new NativeImage(raster.width, raster.height, true));
 			Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -118,8 +124,9 @@ final class SpinView {
 
 		// Until the first picture of a new spin is ready, the texture still holds the previous one.
 		if (shown == spin) {
-			int height = caption == null ? Scenes.STAGE : Scenes.HEIGHT;
-			graphics.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, Scenes.WIDTH, height, Scenes.WIDTH, Scenes.HEIGHT);
+			int width = Scenes.WIDTH + side * 2;
+			int height = top + (caption == null ? Scenes.STAGE : Scenes.HEIGHT);
+			graphics.blit(RenderPipelines.GUI_TEXTURED, id, -side, -top, 0, 0, width, height, width, top + Scenes.HEIGHT);
 		}
 	}
 

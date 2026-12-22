@@ -15,6 +15,9 @@ public final class Scenes {
 	/** Height of the animation alone; the name goes below it. */
 	public static final int STAGE = 170;
 	public static final int HEIGHT = 206;
+	/** Extra room around the scene of a die, which is thrown in from far left and must not be cut off on its way. */
+	public static final int DIE_SIDE = 64;
+	public static final int DIE_TOP = 48;
 	private static final int CX = WIDTH / 2;
 	private static final int CY = 90;
 	private static final int OUTLINE = 0x0B0810;
@@ -27,8 +30,18 @@ public final class Scenes {
 	}
 
 	/** @param detail see {@link Raster#detail} */
-	public static Raster canvas(int detail) {
-		return new Raster(WIDTH, HEIGHT, CX, CY, detail);
+	public static Raster canvas(Spin spin, int detail) {
+		return new Raster(WIDTH, HEIGHT, CX, CY, side(spin), top(spin), detail);
+	}
+
+	/** Room to the left and to the right of the scene. */
+	public static int side(Spin spin) {
+		return spin instanceof DiceSpin ? DIE_SIDE : 0;
+	}
+
+	/** Room above the scene. */
+	public static int top(Spin spin) {
+		return spin instanceof DiceSpin ? DIE_TOP : 0;
 	}
 
 	/**
@@ -262,7 +275,7 @@ public final class Scenes {
 
 	/** Fractions of the throw at which the die touches down. */
 	private static final double[] BOUNCES = {0, 0.3, 0.54, 0.7, 0.8};
-	private static final double[] BOUNCE_HEIGHTS = {44, 27, 12, 4};
+	private static final double[] BOUNCE_HEIGHTS = {35, 24, 12, 4};
 
 	private static Runnable die(Raster r, DiceSpin spin, Theme theme, double size, long now, double won) {
 		double progress = spin.progress(now);

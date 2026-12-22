@@ -95,7 +95,8 @@ public class HygambleGameTest implements FabricClientGameTest {
 
 			send(world, "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤");
 			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
-			context.waitTicks(3);
+			context.waitTicks(7);
+			context.takeScreenshot("3_dice_thrown");
 			context.getInput().pressKey(InputConstants.KEY_G);
 			context.waitTicks(8);
 			check(context.computeOnClient(c -> HygambleClient.hud().revealed()), "G did not skip the spin");
@@ -436,7 +437,9 @@ public class HygambleGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		layout(context, tab);
 		context.clickScreenButton(button);
-		context.waitTicks(20);
+		context.waitTicks(8);
+		context.takeScreenshot(screenshot + "_begin");
+		context.waitTicks(12);
 		context.takeScreenshot(screenshot + "_spinning");
 		// Animations run on the wall clock, which can be out of step with test ticks.
 		long end = System.currentTimeMillis() + 4000;
