@@ -330,7 +330,7 @@ public final class CasinoScreen extends Screen {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(width / 2F - Scenes.WIDTH * scale / 2, top);
 			graphics.pose().scale(scale, scale);
-			view.extract(graphics, spin, level(), resultColor, null, 0, Util.getMillis());
+			view.extract(graphics, scale, spin, level(), resultColor, null, 0, Util.getMillis());
 			graphics.pose().popMatrix();
 			if (!spinning()) {
 				graphics.centeredText(font, resultText(), width / 2, height - 42,

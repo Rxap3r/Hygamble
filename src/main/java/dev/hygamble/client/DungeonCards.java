@@ -45,7 +45,6 @@ public final class DungeonCards {
 	private static final int BLANK_MILLIS = 1600;
 	private static final int EXIT_MILLIS = 300;
 	private static final String[] PROMPTS = {"Open a card", "Open another", "The last one..."};
-	private static int maxDetail = 4;
 	private static final int BLANK_COLOR = 0xA8A4B8;
 
 	private static final SpinView VIEW = new SpinView("cards");
@@ -128,8 +127,6 @@ public final class DungeonCards {
 	}
 
 	private static void uncover() {
-		// Only between games, as changing it blanks the picture for a moment.
-		if (spin != null && VIEW.slow()) maxDetail = Math.max(1, maxDetail / 2);
 		menu = null;
 		spin = null;
 		prize = null;
@@ -304,17 +301,13 @@ public final class DungeonCards {
 		}
 
 		double scale = scale(screen.width, screen.height);
-		// One dot per real pixel of the screen, as cards turn slowly enough for every jagged step to be seen.
-		int dots = (int) Math.round(scale * Minecraft.getInstance().getWindow().getGuiScale());
-		while (dots > maxDetail) dots = dots % 2 == 0 ? dots / 2 : 1;
-		VIEW.detail(Math.max(1, dots));
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(Math.round((screen.width - Scenes.WIDTH * scale) / 2),
 				Math.round((screen.height - Scenes.HEIGHT * scale) / 2));
 		graphics.pose().scale((float) scale, (float) scale);
 		Letters letters = Icons.letters();
 		String text = spin.last() < 0 ? PROMPTS[CardSpin.CARDS - spin.left()] : prize == null ? "Nothing this time" : prize.item();
-		VIEW.extract(graphics, spin, level, color,
+		VIEW.extract(graphics, scale, spin, level, color,
 				letters == null ? null : new Caption(letters, text, prize != null && !text.endsWith(" Dye")), exit, now);
 		graphics.pose().popMatrix();
 	}

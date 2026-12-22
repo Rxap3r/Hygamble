@@ -126,7 +126,7 @@ public final class SpinHud {
 		}
 
 		begin(graphics);
-		view.extract(graphics, spin, event.level(), event.color(), SpinView.caption(event), exit, now);
+		view.extract(graphics, scale(graphics.guiWidth(), graphics.guiHeight()), spin, event.level(), event.color(), SpinView.caption(event), exit, now);
 		if (!landed && queue.size() > 1) {
 			graphics.centeredText(Minecraft.getInstance().font, "+" + (queue.size() - 1) + " more", Scenes.WIDTH / 2,
 					Scenes.STAGE + 2, 0xFFAAAAAA);

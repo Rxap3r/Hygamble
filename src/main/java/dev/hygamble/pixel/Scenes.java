@@ -25,7 +25,7 @@ public final class Scenes {
 			Map.entry('A', "25755"), Map.entry('C', "34443"), Map.entry('D', "65556"), Map.entry('E', "74647"),
 			Map.entry('F', "74644"), Map.entry('H', "55755"), Map.entry('I', "72227"), Map.entry('J', "11152"),
 			Map.entry('K', "55655"), Map.entry('N', "65555"), Map.entry('O', "25552"), Map.entry('P', "65644"),
-			Map.entry('R', "65655"), Map.entry('T', "72222"));
+			Map.entry('R', "65655"), Map.entry('T', "72222"), Map.entry('U', "55557"));
 
 	/** Pips on a 3x3 grid, bit 0 is the top left. */
 	private static final int[] PIPS = {0, 0b000_010_000, 0b100_000_001, 0b100_010_001, 0b101_000_101,

@@ -1,6 +1,7 @@
 package dev.hygamble.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.Spin;
 import dev.hygamble.core.Theme;
@@ -36,7 +37,10 @@ final class SpinView {
 	/** Longest average time per picture that still looks smooth. */
 	private static final double SLOW_MILLIS = 20;
 
-	private int detail;
+	/** Dots per pixel of the scene, see {@link Raster#detail}. */
+	private int detail = 1;
+	private int maxDetail = 4;
+	private Spin fitted;
 	/** Running average, written by the worker. */
 	private volatile double drawMillis;
 	/** Colours of the finished picture in the byte order of textures. */
@@ -50,36 +54,44 @@ final class SpinView {
 	private long requestedAt;
 
 	SpinView(String name) {
-		this(name, 1);
-	}
 
-	/** @param detail dots per pixel of the scene */
-	SpinView(String name, int detail) {
-		this.detail = detail;
 		id = Identifier.fromNamespaceAndPath(HygambleClient.ID, "spin/" + name);
 	}
 
-	/** Whether this computer struggles with the current detail. */
-	boolean slow() {
-		return drawMillis > SLOW_MILLIS;
-	}
-
-	/** Changes the number of dots per pixel, at the latest once the picture in progress is done. */
-	void detail(int wanted) {
-		if (wanted == detail || pending != null) return;
-		detail = wanted;
+	/**
+	 * Picks one dot per real pixel of the screen, or a whole fraction of that. Dice stay in big pixels on purpose.
+	 *
+	 * @param scale size of a scene pixel on the screen
+	 */
+	private void fit(Spin spin, double scale) {
+		if (spin != fitted) {
+			// Only between spins, as changing it blanks the picture for a moment.
+			if (drawMillis > SLOW_MILLIS) maxDetail = Math.max(1, detail / 2);
+			fitted = spin;
+		}
+		int dots = 1;
+		if (!(spin instanceof DiceSpin)) {
+			dots = Math.max(1, (int) Math.round(scale * Minecraft.getInstance().getWindow().getGuiScale()));
+			while (dots > maxDetail) dots = dots % 2 == 0 ? dots / 2 : 1;
+		}
+		if (dots == detail || pending != null && !pending.isDone()) return;
+		detail = dots;
+		pending = null;
+		drawMillis = 0;
 		// Registering the next texture closes this one.
 		texture = null;
 		shown = null;
-		drawMillis = 0;
 	}
 
 	/**
 	 * Draws the scene with its top left corner at the current origin, one unit per pixel.
 	 *
+	 * @param scale size of a scene pixel on the screen
 	 * @param caption name to show below once landed, or null to leave that space out
 	 */
-	void extract(GuiGraphicsExtractor graphics, Spin spin, int level, int color, Caption caption, double exit, long now) {
+	void extract(GuiGraphicsExtractor graphics, double scale, Spin spin, int level, int color, Caption caption, double exit,
+			long now) {
+		fit(spin, scale);
 		if (texture == null) {
 			raster = Scenes.canvas(detail);
 			finished = new int[raster.pixels.length];
