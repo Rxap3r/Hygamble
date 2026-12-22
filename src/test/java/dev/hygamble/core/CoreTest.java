@@ -144,6 +144,17 @@ class CoreTest {
 	}
 
 	@Test
+	void minimumTierFiltersOnlyDrops() {
+		Config config = new Config();
+		assertFalse(config.wants(parse("RARE DROP! Bone").orElseThrow()));
+		assertTrue(config.wants(parse("VERY RARE DROP! Bone").orElseThrow()));
+		config.minDropTier = 3;
+		assertFalse(config.wants(parse("CRAZY RARE DROP! Bone").orElseThrow()));
+		assertTrue(config.wants(parse("INSANE DROP! Bone").orElseThrow()));
+		assertTrue(config.wants(parse("PET DROP! Baby Yeti").orElseThrow()));
+	}
+
+	@Test
 	void settlesBets() {
 		Config config = new Config();
 		config.coins = 100;

@@ -45,6 +45,12 @@ public class HygambleGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("/scoreboard players set Coins sb 1");
 			context.waitFor(c -> HygambleClient.active(), TIMEOUT);
 
+			// Plain rare drops stay in chat until the player lowers the tier.
+			send(world, "RARE DROP! Enchanted Bone (+300% ✯ Magic Find)");
+			context.waitTicks(5);
+			check(!context.computeOnClient(c -> HygambleClient.hud().busy()), "a drop below the minimum tier spun");
+			context.runOnClient(c -> config().minDropTier = 0);
+
 			send(world, "§6§lINSANE DROP! §r§f(Judgement Core) §b(+300% ✯ Magic Find)");
 			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
 			world.getServer().runCommand("/title @a title \"SPOILER\"");

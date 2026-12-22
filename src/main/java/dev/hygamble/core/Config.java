@@ -28,8 +28,8 @@ public class Config {
 	public boolean crops = true;
 	public boolean customDropsEnabled = true;
 	public boolean sounds = true;
-	/** Lowest tier that spins; see {@link DropParser#TIERS}. */
-	public int minDropTier = 0;
+	/** Lowest tier that spins; see {@link DropParser#TIERS}. Plain rare drops are too common to spin by default. */
+	public int minDropTier = 1;
 	public int spinMillis = 4500;
 
 	/** Big effects such as particles, coins and flashes. */
