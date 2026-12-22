@@ -321,6 +321,31 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitForScreen(CasinoScreen.class);
 			context.clickScreenButton("History");
 			shot(context, "Dice profit", "18_dice_profit");
+			context.clickScreenButton("Drops");
+			context.waitTicks(2);
+			context.clickScreenButton("History");
+			context.waitTicks(2);
+			var before = context.computeOnClient(c -> List.copyOf(config().history));
+			// The first card, in real pixels.
+			double[] card = context.computeOnClient(c -> {
+				int panel = c.gui.screen().children().stream().filter(b -> b instanceof AbstractWidget w && w.getMessage().getString().equals("Play"))
+						.mapToInt(b -> ((AbstractWidget) b).getX()).findFirst().orElseThrow();
+				double scale = c.getWindow().getGuiScale();
+				return new double[] {(panel + 30) * scale, 90 * scale};
+			});
+			context.getInput().setCursorPos(card[0], card[1]);
+			context.waitTicks(2);
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(2);
+			check(context.computeOnClient(c -> config().history).equals(before.subList(1, before.size())), "right-click did not remove one drop");
+			context.takeScreenshot("21_history");
+			context.clickScreenButton("Clear history");
+			check(!context.computeOnClient(c -> config().history.isEmpty()), "the history was cleared without asking");
+			context.waitTicks(2);
+			context.clickScreenButton("Sure?");
+			check(context.computeOnClient(c -> config().history.isEmpty()), "the history was not cleared");
+			context.waitTicks(2);
+			context.takeScreenshot("21_history_empty");
 			check(context.computeOnClient(c -> config().wagered) == 40_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}

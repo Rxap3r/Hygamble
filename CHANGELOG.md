@@ -27,6 +27,7 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 - A six is celebrated properly: the dice leaps up again, coins pour out and fireworks go off while the win counts up.
 - New page **History → Dice profit**: rolls, what you paid, the price of used up dice, what you won, profit and average
   per roll, for each kind of dice.
+- **History** has a **Clear history** button, and a right-click removes a single drop.
 - The animation can be resized in steps of 10%, from 10% to 200%.
 - Test spins show a random drop each time. Type an item after the command to choose it, such as
   `/hygamble test slots Judgement Core`, or a number for the dice, such as `/hygamble test highclassdice 6`.
