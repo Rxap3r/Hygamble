@@ -13,6 +13,8 @@ public record Caption(Letters letters, String text, boolean rainbow) {
 	/** How far the letters stick out, in pixels. */
 	private static final int DEPTH = 2;
 	private static final double LETTER_DELAY = 0.035;
+	/** Long names flip faster, so the last letter never starts later than this. */
+	private static final double LONGEST_WAIT = 0.4;
 	private static final double FLIP = 0.38;
 
 	/** @param t seconds since the result was revealed */
@@ -45,7 +47,7 @@ public record Caption(Letters letters, String text, boolean rainbow) {
 
 	private void letter(Raster r, char c, int x, int y, int cell, int pass, int index, Theme theme, int color,
 			int level, double t, double exit) {
-		double age = t - index * LETTER_DELAY;
+		double age = t - index * Math.min(LETTER_DELAY, LONGEST_WAIT / text.length());
 		if (age <= 0) return;
 		double in = Math.min(1, age / FLIP);
 		// Turns around its own axis while dropping into place, and turns away again at the end.

@@ -21,7 +21,7 @@ import net.minecraft.util.Util;
 public final class SpinHud {
 	private static final int MAX_QUEUE = 5;
 	/** How long the result stays, by level. */
-	private static final int[] REVEAL_MILLIS = {1400, 1900, 2800, 3800};
+	private static final int[] REVEAL_MILLIS = {2200, 2500, 3200, 4200};
 	private static final int EXIT_MILLIS = 300;
 
 	private record Pending(DropEvent event, Component message, Spin spin) {
