@@ -110,7 +110,7 @@ public final class CasinoScreen extends Screen {
 		setting(slot, () -> String.format(Locale.ROOT, "Spin time: %.1fs", config.spinMillis / 1000.0),
 				() -> config.spinMillis = config.spinMillis >= 8000 ? 1500 : config.spinMillis + 500);
 		toggle(slot, "Drops", () -> config.drops, v -> config.drops = v);
-		setting(slot, () -> "From: " + DropParser.TIERS.get(config.minDropTier),
+		setting(slot, () -> "Drops from: " + DropParser.TIERS.get(config.minDropTier).replace("PRAY TO ", ""),
 				() -> config.minDropTier = (config.minDropTier + 1) % DropParser.TIERS.size());
 		toggle(slot, "Pets", () -> config.pets, v -> config.pets = v);
 		toggle(slot, "Dyes", () -> config.dyes, v -> config.dyes = v);
