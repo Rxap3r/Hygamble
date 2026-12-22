@@ -1,0 +1,77 @@
+package dev.hygamble.core;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Reel fillers and the dye list. Only cosmetic: real drops always come from the chat message. */
+public final class Catalog {
+	/** @param weight casino odds, not Hypixel's drop chance */
+	public record Dye(String name, int color, int weight, double payout) {
+	}
+
+	public static final List<Dye> DYES = new ArrayList<>();
+	private static final int UNKNOWN_DYE = 0xFFFFFF;
+
+	private static void dyes(int weight, double payout, Object... nameAndColor) {
+		for (int i = 0; i < nameAndColor.length; i += 2) {
+			DYES.add(new Dye(nameAndColor[i] + " Dye", (Integer) nameAndColor[i + 1], weight, payout));
+		}
+	}
+
+	static {
+		dyes(200, 0.2, "Bone", 0xE3DAC9, "Brick Red", 0xCB4154, "Chocolate", 0x7B3F00, "Copper", 0xB87333,
+				"Dung", 0x4F2A2A, "Fossil", 0x866F12, "Holly", 0x3C6746, "Mocha", 0x967969,
+				"Pelt", 0x50414C, "Secret", 0x7D7D7D);
+		dyes(80, 1.5, "Aquamarine", 0x7FFFD4, "Bingo Blue", 0x002FA7, "Celadon", 0xACE1AF, "Celeste", 0xB2FFFF,
+				"Cyclamen", 0xF56FA1, "Dark Purple", 0x301934, "Iceberg", 0x71A6D2, "Mango", 0xFDBE02,
+				"Matcha", 0x74A12E, "Nadeshiko", 0xF6ADC6, "Nyanza", 0xE9FFDB, "Periwinkle", 0xCCCCFF);
+		dyes(20, 4, "Byzantium", 0x702963, "Carmine", 0x960018, "Emerald", 0x50C878, "Flame", 0xE25822,
+				"Frostbitten", 0x09D8EB, "Jade", 0x00A86B, "Sangria", 0xD40808, "Tentacle", 0x324D6C,
+				"Wild Strawberry", 0xFF43A4);
+		dyes(3, 25, "Archfiend", 0xB80036, "Livid", 0xCEB7AA, "Midnight", 0x50216C, "Necron", 0xE7413C,
+				"Pearlescent", 0x115555);
+	}
+
+	private static final List<Entry> DROPS = List.of(
+			new Entry("Necron's Handle", 0xAA00AA), new Entry("Judgement Core", 0xFFAA00),
+			new Entry("Warden Heart", 0xFFAA00), new Entry("Overflux Capacitor", 0xAA00AA),
+			new Entry("Scythe Blade", 0xFFAA00), new Entry("Digested Mosquito", 0xFFAA00),
+			new Entry("Shard of the Shredded", 0xAA00AA), new Entry("Beheaded Horror", 0xAA00AA),
+			new Entry("Null Atom", 0x5555FF), new Entry("Revenant Viscera", 0x5555FF),
+			new Entry("Foul Flesh", 0x5555FF), new Entry("Undead Catalyst", 0x5555FF),
+			new Entry("Enchanted Bone", 0x55FF55), new Entry("Rotten Flesh", 0xAAAAAA));
+	private static final List<Entry> PETS = List.of(
+			new Entry("Ender Dragon", 0xFFAA00), new Entry("Baby Yeti", 0xFFAA00),
+			new Entry("Scatha", 0xFFAA00), new Entry("Tarantula", 0xAA00AA),
+			new Entry("Hound", 0xAA00AA), new Entry("Enderman", 0x5555FF),
+			new Entry("Squid", 0x55FF55), new Entry("Silverfish", 0xAAAAAA));
+	private static final List<Entry> CATCHES = List.of(
+			new Entry("100,000 Coins", 0xFFAA00), new Entry("20,000 Coins", 0xAA00AA),
+			new Entry("Enchanted Diamond", 0x55FF55), new Entry("Grand Exp Bottle", 0x55FF55),
+			new Entry("Lily Pad", 0xAAAAAA), new Entry("Clay Ball", 0xAAAAAA));
+	private static final List<Entry> CROPS = List.of(
+			new Entry("Cropie", 0x5555FF), new Entry("Squash", 0xAA00AA),
+			new Entry("Fermento", 0xFFAA00), new Entry("Wheat", 0xAAAAAA), new Entry("Carrot", 0xAAAAAA));
+
+	private Catalog() {
+	}
+
+	public static int dyeColor(String name) {
+		return DYES.stream().filter(d -> d.name().equalsIgnoreCase(name)).mapToInt(Dye::color)
+				.findFirst().orElse(UNKNOWN_DYE);
+	}
+
+	public static List<Entry> dyeEntries() {
+		return DYES.stream().map(d -> new Entry(d.name(), d.color())).toList();
+	}
+
+	public static List<Entry> fillers(DropEvent.Kind kind) {
+		return switch (kind) {
+			case PET -> PETS;
+			case DYE -> dyeEntries();
+			case CATCH -> CATCHES;
+			case CROP -> CROPS;
+			default -> DROPS;
+		};
+	}
+}

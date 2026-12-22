@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "hygamble",
+	"version": "${version}",
+	"name": "Hygamble",
+	"description": "Turns Hypixel SkyBlock drops, dyes and dice into case openings, plus custom drops and a play-money casino. Fully client-side.",
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.hygamble.client.HygambleClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

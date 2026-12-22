@@ -1,0 +1,130 @@
+package dev.hygamble.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class CoreTest {
+	private static Optional<DropEvent> parse(String line) {
+		return DropParser.parse(line, "Steve", List.of());
+	}
+
+	private static void expect(String line, DropEvent.Kind kind, String item) {
+		DropEvent event = parse(line).orElseThrow(() -> new AssertionError("No match: " + line));
+		assertEquals(kind, event.kind());
+		assertEquals(item, event.item());
+	}
+
+	@Test
+	void parsesDrops() {
+		expect("§6§lRARE DROP! §r§fEnchanted Bone §r§b(+42% §r§b✯ Magic Find§r§b)", DropEvent.Kind.DROP, "Enchanted Bone");
+		expect("VERY RARE DROP!  (Revenant Viscera) (+168 ✯ Magic Find)", DropEvent.Kind.DROP, "Revenant Viscera");
+		expect("RARE DROP! You dug out a Griffin Feather!", DropEvent.Kind.DROP, "Griffin Feather");
+		expect("PET DROP! Baby Yeti (+200% ✯ Magic Find!)", DropEvent.Kind.PET, "Baby Yeti");
+		expect("GREAT CATCH! You caught a Diamond!", DropEvent.Kind.CATCH, "Diamond");
+		expect("RARE CROP! Cropie (Armor +20%)", DropEvent.Kind.CROP, "Cropie");
+		assertEquals(4, parse("PRAY TO RNGESUS DROP! (Warden Heart)").orElseThrow().tier());
+	}
+
+	@Test
+	void parsesDiceAndDyes() {
+		expect("Your High Class Archfiend Dice rolled a 6! Bonus: +300❤", DropEvent.Kind.DICE, "High Class Archfiend Dice");
+		assertEquals(6, parse("Your Archfiend Dice rolled a 6! Bonus: +120❤").orElseThrow().face());
+		expect("WOW! [MVP+] Steve found a Byzantium Dye #12!", DropEvent.Kind.DYE, "Byzantium Dye");
+		assertEquals(0x702963, parse("WOW! Steve found Byzantium Dye!").orElseThrow().color());
+		assertTrue(parse("WOW! [MVP+] Alex found a Byzantium Dye #12!").isEmpty());
+	}
+
+	@Test
+	void ignoresOtherPlayersChat() {
+		assertTrue(parse("[MVP+] Alex: RARE DROP! Hyperion").isEmpty());
+		assertTrue(parse("Party > Alex: Your Archfiend Dice rolled a 6!").isEmpty());
+	}
+
+	@Test
+	void customTriggerUsesCaptureGroup() {
+		var trigger = new DropParser.Trigger(Pattern.compile("^LOOT! (.+)$"), "Loot", 1);
+		assertEquals("Shiny Orb", DropParser.parse("LOOT! Shiny Orb", "Steve", List.of(trigger)).orElseThrow().item());
+	}
+
+	@Test
+	void spinsLandOnTheirOutcome() {
+		for (int seed = 0; seed < 500; seed++) {
+			Random random = new Random(seed);
+			ReelSpin reel = new ReelSpin(new Entry("win", 1), Catalog.dyeEntries(), 1000, random);
+			reel.start(0);
+			assertEquals("win", reel.tiles().get((int) reel.position(1000)).label());
+			DiceSpin dice = new DiceSpin(1 + seed % 7, 1000, random);
+			dice.start(0);
+			assertEquals(dice.result(), dice.face(1000));
+			assertNotEquals(dice.result(), dice.face(999));
+		}
+	}
+
+	@Test
+	void houseEdgeIsSmallButPositive() {
+		for (DiceGame game : DiceGame.values()) {
+			double sum = 0;
+			for (int face = 1; face <= 6; face++) sum += game.payout(face);
+			double seven = 1.0 / DiceGame.SEVEN_ONE_IN;
+			assertFair(game.title, sum / 6 * (1 - seven) + game.payout(7) * seven);
+		}
+
+		double weight = 0;
+		double value = 0;
+		for (Catalog.Dye dye : Catalog.DYES) {
+			weight += dye.weight();
+			value += dye.weight() * dye.payout();
+		}
+		assertFair("dyes", value / weight);
+
+		double total = SlotGame.SYMBOLS.stream().mapToInt(SlotGame.Symbol::weight).sum();
+		double slots = 0;
+		for (var a : SlotGame.SYMBOLS) for (var b : SlotGame.SYMBOLS) for (var c : SlotGame.SYMBOLS) {
+			slots += a.weight() * b.weight() * c.weight() / (total * total * total) * SlotGame.payout(a, b, c);
+		}
+		assertFair("slots", slots);
+	}
+
+	private static void assertFair(String game, double returned) {
+		System.out.printf("%s returns %.4f%n", game, returned);
+		assertTrue(returned > 0.88 && returned < 1, game + " returns " + returned);
+	}
+
+	@Test
+	void settlesBets() {
+		Config config = new Config();
+		config.coins = 100;
+		assertEquals(-1, config.settle(101, 2));
+		assertEquals(120, config.settle(60, 2));
+		assertEquals(160, config.coins);
+	}
+
+	@Test
+	void configRoundTripsAndSurvivesBadInput(@TempDir Path dir) throws Exception {
+		Path file = dir.resolve("c.json");
+		Config config = new Config();
+		config.customDrops.getFirst().found = 3;
+		config.save(file);
+		assertEquals(3, Config.load(file).customDrops.getFirst().found);
+
+		Files.writeString(file, "{\"minDropTier\":99,\"customDrops\":[{\"name\":\"x\",\"source\":\"NOPE\"}],"
+				+ "\"chatTriggers\":[{\"regex\":\"(\"}]}");
+		Config odd = Config.load(file);
+		assertEquals(4, odd.minDropTier);
+		assertTrue(odd.customDrops.isEmpty());
+		assertTrue(odd.triggers().isEmpty());
+
+		Files.writeString(file, "{oops");
+		assertThrows(java.io.IOException.class, () -> Config.load(file));
+		assertTrue(Files.exists(dir.resolve("c.json.broken")));
+	}
+}

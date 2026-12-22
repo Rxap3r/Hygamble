@@ -1,0 +1,169 @@
+package dev.hygamble.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.hygamble.core.Config;
+import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.DropEvent;
+import dev.hygamble.core.DropParser;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Optional;
+import java.util.Random;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class HygambleClient implements ClientModInitializer {
+	public static final String ID = "hygamble";
+	public static final Logger LOGGER = LoggerFactory.getLogger("Hygamble");
+	public static final Random RANDOM = new Random();
+	private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("hygamble.json");
+	private static final SpinHud HUD = new SpinHud();
+
+	private static Config config = new Config();
+	private static boolean dirty;
+	private static int ticks;
+	/** Set while a held-back message is put into chat, so it is not caught a second time. */
+	private static boolean replaying;
+
+	@Override
+	public void onInitializeClient() {
+		reload();
+
+		Identifier id = Identifier.fromNamespaceAndPath(ID, "main");
+		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hygamble.open",
+				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, KeyMapping.Category.register(id)));
+
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id,
+				(graphics, delta) -> HUD.extract(graphics));
+		ClientReceiveMessageEvents.ALLOW_GAME.register(HygambleClient::onMessage);
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> GambleCommand.register(dispatcher));
+		ActivityTracker.register();
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (key.consumeClick()) {
+				if (!HUD.skip()) openCasino();
+			}
+			HUD.tick();
+			// Batch writes; the collection and balance can change often.
+			if (++ticks % 200 == 0) saveIfDirty();
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> {
+			HUD.clear();
+			saveIfDirty();
+		}));
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveIfDirty());
+	}
+
+	private static boolean onMessage(Component message, boolean overlay) {
+		if (overlay || replaying || !active()) return true;
+
+		String text = message.getString();
+		ActivityTracker.onChat(DropParser.clean(text));
+
+		Optional<DropEvent> event = DropParser.parse(text, Minecraft.getInstance().getUser().getName(), config.triggers());
+		if (event.isEmpty() || !config.wants(event.get())) return true;
+
+		// When too many are waiting the message simply shows up as usual.
+		if (!HUD.enqueue(event.get(), message)) return true;
+		config.realSpins++;
+		markDirty();
+		return false;
+	}
+
+	/** Whether the mod should react to the world: on SkyBlock, or anywhere if so configured. */
+	public static boolean active() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || client.player == null) return false;
+		if (!config.onlyOnSkyblock) return true;
+		Objective sidebar = client.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+		return sidebar != null && DropParser.clean(sidebar.getDisplayName().getString()).startsWith("SKYBLOCK");
+	}
+
+	public static void rollCustomDrops(CustomDrop.Source source) {
+		if (!config.customDropsEnabled || !active()) return;
+		for (CustomDrop drop : config.customDrops) {
+			if (drop.roll(source, RANDOM)) {
+				drop.found++;
+				markDirty();
+				announceCustomDrop(drop);
+			}
+		}
+	}
+
+	public static void announceCustomDrop(CustomDrop drop) {
+		Component message = Component.literal("[Hygamble] ").withColor(0xFFAA00)
+				.append(Component.literal("CUSTOM DROP! ").withColor(0xFF55FF))
+				.append(Component.literal(drop.name).withColor(drop.color))
+				.append(Component.literal(" (1 in " + drop.oneIn + ", found " + drop.found + ")").withColor(0xAAAAAA));
+		if (!HUD.enqueue(new DropEvent(DropEvent.Kind.TRIGGER, drop.name, drop.color, 0, 0), message)) show(message);
+	}
+
+	/** Prints a message locally. Nothing is ever sent to the server. */
+	public static void show(Component message) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null) {
+			LOGGER.info("Missed chat message: {}", message.getString());
+			return;
+		}
+		replaying = true;
+		try {
+			client.player.sendSystemMessage(message);
+		} finally {
+			replaying = false;
+		}
+	}
+
+	public static SpinHud hud() {
+		return HUD;
+	}
+
+	public static void openCasino() {
+		Minecraft.getInstance().gui.setScreen(new CasinoScreen());
+	}
+
+	public static Config config() {
+		return config;
+	}
+
+	public static void markDirty() {
+		dirty = true;
+	}
+
+	public static boolean reload() {
+		try {
+			config = Config.load(CONFIG_FILE);
+			dirty = false;
+			return true;
+		} catch (IOException e) {
+			LOGGER.error("Could not read {}, keeping the current settings", CONFIG_FILE, e);
+			return false;
+		}
+	}
+
+	public static void saveIfDirty() {
+		if (!dirty) return;
+		try {
+			config.save(CONFIG_FILE);
+			dirty = false;
+		} catch (IOException e) {
+			LOGGER.error("Could not save {}", CONFIG_FILE, e);
+		}
+	}
+}

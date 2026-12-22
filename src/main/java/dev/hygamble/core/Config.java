@@ -1,0 +1,126 @@
+package dev.hygamble.core;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+/** Settings, play-money balance and collection, stored as one JSON file. */
+public class Config {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	public static final long STARTING_COINS = 1_000_000;
+	public static final long MIN_BET = 1_000;
+
+	public boolean onlyOnSkyblock = true;
+	public boolean drops = true;
+	public boolean pets = true;
+	public boolean dyes = true;
+	public boolean dice = true;
+	public boolean catches = true;
+	public boolean crops = true;
+	public boolean customDropsEnabled = true;
+	public boolean sounds = true;
+	/** Lowest tier that spins; see {@link DropParser#TIERS}. */
+	public int minDropTier = 0;
+	public int spinMillis = 4500;
+
+	public long coins = STARTING_COINS;
+	public long wagered;
+	public long won;
+	public int realSpins;
+
+	public List<CustomDrop> customDrops = new ArrayList<>(List.of(
+			new CustomDrop("Golden Rat", CustomDrop.Source.KILL, 2500, 0xFFAA00),
+			new CustomDrop("Suspicious Pebble", CustomDrop.Source.BLOCK, 10000, 0x55FFFF),
+			new CustomDrop("Soggy Lottery Ticket", CustomDrop.Source.FISH, 300, 0x5555FF),
+			new CustomDrop("Slayer's Lucky Coin", CustomDrop.Source.SLAYER, 100, 0xFF55FF),
+			new CustomDrop("Handle of Nothing", CustomDrop.Source.DUNGEON, 50, 0xFF5555)));
+	public List<ChatTrigger> chatTriggers = new ArrayList<>();
+
+	public static class ChatTrigger {
+		public String regex = "";
+		public String label = "Custom Drop";
+		public int color = 0xFF55FF;
+	}
+
+	private transient List<DropParser.Trigger> compiled;
+
+	public static Config load(Path file) throws IOException {
+		if (!Files.exists(file)) return new Config();
+
+		try {
+			Config config = GSON.fromJson(Files.readString(file), Config.class);
+			if (config == null) return new Config();
+			config.sanitize();
+			return config;
+		} catch (JsonParseException e) {
+			// Keep the broken file: it may hold a hand-written trigger list and the collection.
+			Files.copy(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+			throw new IOException("Invalid config, a copy was kept as " + file.getFileName() + ".broken", e);
+		}
+	}
+
+	public void save(Path file) throws IOException {
+		Files.createDirectories(file.getParent());
+		Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+		Files.writeString(temp, GSON.toJson(this));
+		Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+	}
+
+	private void sanitize() {
+		minDropTier = Math.clamp(minDropTier, 0, DropParser.TIERS.size() - 1);
+		spinMillis = Math.clamp(spinMillis, 500, 15_000);
+		coins = Math.max(0, coins);
+		if (customDrops == null) customDrops = new ArrayList<>();
+		if (chatTriggers == null) chatTriggers = new ArrayList<>();
+		// Gson leaves unknown enum values and explicit nulls as null.
+		customDrops.removeIf(d -> d == null || d.name == null || d.name.isBlank() || d.source == null);
+		chatTriggers.removeIf(t -> t == null || t.regex == null || t.regex.isBlank());
+	}
+
+	/** Compiled chat triggers; ones with invalid regexes are skipped. */
+	public List<DropParser.Trigger> triggers() {
+		if (compiled == null) {
+			compiled = new ArrayList<>();
+			for (ChatTrigger t : chatTriggers) {
+				try {
+					compiled.add(new DropParser.Trigger(Pattern.compile(t.regex),
+							t.label == null ? "Custom Drop" : t.label, t.color));
+				} catch (PatternSyntaxException e) {
+					System.err.println("[Hygamble] Ignoring invalid chat trigger: " + e.getMessage());
+				}
+			}
+		}
+		return compiled;
+	}
+
+	public boolean wants(DropEvent event) {
+		return switch (event.kind()) {
+			case DROP -> drops && event.tier() >= minDropTier;
+			case PET -> pets;
+			case DYE -> dyes;
+			case DICE -> dice;
+			case CATCH -> catches;
+			case CROP -> crops;
+			case TRIGGER -> true;
+		};
+	}
+
+	/** Takes the bet and credits the payout in one step. Returns the payout, or -1 if unaffordable. */
+	public long settle(long bet, double multiplier) {
+		if (bet <= 0 || bet > coins) return -1;
+		long payout = Math.round(bet * multiplier);
+		coins += payout - bet;
+		wagered += bet;
+		won += payout;
+		return payout;
+	}
+}
