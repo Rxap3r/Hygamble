@@ -4,8 +4,10 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ClientPacketListenerMixin",
+		"GuiMixin",
 		"HudMixin",
-		"ScreenMixin"
+		"KeyboardHandlerMixin",
+		"MouseHandlerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

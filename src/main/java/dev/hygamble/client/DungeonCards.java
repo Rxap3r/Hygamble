@@ -18,12 +18,12 @@ import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -42,6 +42,10 @@ public final class DungeonCards {
 	private static final int LOAD_MILLIS = 1500;
 	/** Items can arrive over several ticks, so wait until nothing has changed for this many. */
 	private static final int SETTLED_TICKS = 3;
+	/** A full menu that still has nothing to open after this many ticks is not a reward menu, or already opened. */
+	private static final int NO_REWARD_TICKS = 10;
+	/** Time for the background to turn dark once the cards are dealt. */
+	private static final int DARKEN_MILLIS = 200;
 	private static final int REVEAL_MILLIS = 3200;
 	private static final int BLANK_MILLIS = 1600;
 	private static final int EXIT_MILLIS = 300;
@@ -61,6 +65,9 @@ public final class DungeonCards {
 	private static long openedAt;
 	private static List<Loot> loot = List.of();
 	private static int settled;
+	private static int filled;
+	private static int filledTicks;
+	private static long dealtAt;
 	private static CardSpin spin;
 	private static Loot prize;
 	/** What the prize is worth, or 0. */
@@ -82,7 +89,6 @@ public final class DungeonCards {
 	static void register() {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof AbstractContainerScreen<?> container) opened(container);
-			if (screen instanceof Preview) listen(screen);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(DungeonCards::tick);
 	}
@@ -130,27 +136,23 @@ public final class DungeonCards {
 			run = isRun;
 			openedAt = Util.getMillis();
 		}
-
-		listen(screen);
 	}
 
-	private static void listen(Screen screen) {
-		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
-			if (!covers(s)) return true;
-			if (HygambleClient.key().matchesMouse(event)) skip();
-			else click(s, event.x(), event.y());
-			return false;
-		});
-		ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> !covers(s));
-		ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> !covers(s));
-		ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, dx, dy) -> !covers(s));
-		ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
-			if (!covers(s) || event.key() == InputConstants.KEY_ESCAPE
-					|| Minecraft.getInstance().options.keyInventory.matches(event)) return true;
-			if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_SPACE) next();
-			else if (HygambleClient.key().matches(event)) skip();
-			return false;
-		});
+	/** @return whether the cards took the click */
+	public static boolean mouseClicked(Screen screen, MouseButtonEvent event) {
+		if (!covers(screen)) return false;
+		if (HygambleClient.key().matchesMouse(event)) skip();
+		else click(screen, event.x(), event.y());
+		return true;
+	}
+
+	/** @return whether the cards took the key. The keys that close a menu still do. */
+	public static boolean keyPressed(Screen screen, KeyEvent event) {
+		if (!covers(screen) || event.key() == InputConstants.KEY_ESCAPE
+				|| Minecraft.getInstance().options.keyInventory.matches(event)) return false;
+		if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_SPACE) next();
+		else if (HygambleClient.key().matches(event)) skip();
+		return true;
 	}
 
 	/** Whether this screen is hidden behind the cards. */
@@ -175,6 +177,8 @@ public final class DungeonCards {
 		leavingAt = -1;
 		loot = List.of();
 		settled = 0;
+		filled = 0;
+		filledTicks = 0;
 	}
 
 	private static void tick(Minecraft client) {
@@ -213,7 +217,10 @@ public final class DungeonCards {
 		settled = !current.isEmpty() && current.equals(loot) ? settled + 1 : 0;
 		loot = current;
 		if (settled < SETTLED_TICKS) {
-			if (now - openedAt > LOAD_MILLIS) uncover();
+			int before = filled;
+			filled = (int) menu.slots.stream().limit(((ChestMenu) menu).getRowCount() * 9L).filter(slot -> slot.hasItem()).count();
+			filledTicks = current.isEmpty() && filled > 0 && filled == before ? filledTicks + 1 : 0;
+			if (filledTicks >= NO_REWARD_TICKS || now - openedAt > LOAD_MILLIS) uncover();
 			return;
 		}
 
@@ -230,6 +237,7 @@ public final class DungeonCards {
 	}
 
 	private static void deal(long now) {
+		dealtAt = now;
 		coins = prize == null ? 0 : PriceLoader.of(prize.item(), -1);
 		Icons.refresh();
 		Entry entry = prize == null ? null : new Entry(prize.item(), prize.color());
@@ -343,10 +351,13 @@ public final class DungeonCards {
 	/** Draws the game in place of the whole screen. */
 	public static void extract(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		graphics.nextStratum();
-		graphics.fill(0, 0, screen.width, screen.height, 0xF00C0812);
+		// Every menu begins like this, so one without a game just seems to open a moment later.
+		screen.extractTransparentBackground(graphics);
 		if (spin == null) return;
 
 		long now = Util.getMillis();
+		int dark = (int) (0xF0 * Math.clamp((now - dealtAt) / (double) DARKEN_MILLIS, 0, 1));
+		graphics.fill(0, 0, screen.width, screen.height, dark << 24 | 0x0C0812);
 		spin.hover(card(screen, mouseX, mouseY), now);
 		double exit = leavingAt < 0 ? 0 : Math.clamp((now - leavingAt) / (double) EXIT_MILLIS, 0, 1);
 		int level = prize == null ? 0 : prize.level();

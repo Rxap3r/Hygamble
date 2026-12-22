@@ -25,6 +25,9 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
   **Settings → Show prices**; the mod then downloads nothing.
 - A dice roll shows the coins won or lost, and the thrown dice is the one you rolled.
 - A six is celebrated properly: the dice leaps up again, coins pour out and fireworks go off while the win counts up.
+- Item lists of other mods, such as Roughly Enough Items, no longer show or react to clicks while the dungeon cards are
+  up.
+- Dungeon chests without a card game open without a dark flash.
 - The dots of a six are apart. On the real dice they touch, which looked like two lines.
 - A six shows how many rolls it took since the last one, separately for each kind of dice. The current number is under
   **History → Dice profit**.

@@ -397,7 +397,14 @@ public class HygambleGameTest implements FabricClientGameTest {
 		// The first chest of a run always plays, even for nothing.
 		openMenu(world, "Wood Chest", item(Items.PAPER, "Wither Essence x10"), button());
 		context.waitFor(c -> DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		if (context.computeOnClient(c -> DungeonCards.spin() == null)) context.takeScreenshot("13_cards_deciding");
 		context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+		// Item lists of other mods stay hidden and get no clicks or keys.
+		context.runOnClient(c -> {
+			ItemList.on = true;
+			ItemList.drawn = 0;
+			ItemList.inputs = 0;
+		});
 		check(context.computeOnClient(c -> DungeonCards.spin().prize()) == null, "a blank round has a prize");
 		context.waitTicks(30);
 		context.takeScreenshot("13_cards_dealt");
@@ -418,9 +425,19 @@ public class HygambleGameTest implements FabricClientGameTest {
 		// The result stays until the player clicks.
 		context.waitTicks(80);
 		check(context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "the result left without a click");
+		check(ItemList.drawn == 0, "an item list was drawn over the cards");
+		check(ItemList.inputs == 0, "an item list got input meant for the cards");
 		context.getInput().pressMouse(0);
 		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
 		check(context.computeOnClient(c -> c.player.containerMenu.slots.get(11).hasItem()), "the click reached the chest");
+		context.waitTicks(2);
+		check(ItemList.drawn > 0, "the item list did not come back");
+		context.runOnClient(c -> ItemList.on = false);
+		// Without a button to open it there is nothing to play for, and the menu shows soon.
+		openMenu(world, "Emerald Chest", item(Items.PAPER, "Undead Essence x3"), ItemStack.EMPTY);
+		waitForTitle(context, "Emerald Chest");
+		context.waitTicks(16);
+		check(!context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "an opened chest stayed hidden");
 
 		context.runOnClient(c -> config().cardsWait = false);
 		// A later chest plays only for something great.

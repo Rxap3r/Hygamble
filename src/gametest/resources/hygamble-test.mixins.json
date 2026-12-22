@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"package": "dev.hygamble.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ItemListGuiMixin",
+		"ItemListKeyboardMixin",
+		"ItemListMouseMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

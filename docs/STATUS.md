@@ -28,7 +28,7 @@ git log --oneline origin/main..origin/dev
 ## Not tested on a real device or service
 
 - Hypixel: all chat messages, menu titles and item names. Dungeon menu titles come from another
-  open-source mod, everything else was written from memory.
+  open-source mod and work, everything else was written from memory.
 - Whether the "Unrecognised" list catches the right lines: its hints and the filter for other players
   were written from memory too.
 - The menu key on a side mouse button, and G together with Minecraft's Quick Actions on a server.
@@ -42,7 +42,8 @@ git log --oneline origin/main..origin/dev
 - Items with Hypixel's own models (its resource pack is needed), skins downloaded by the game itself, resource
   packs made for SkyBlock.
 - Dice: whether the purse is read from the real sidebar to measure a roll (666,666 and 6,666,666 until then), and a seven.
-- The dungeon cards opening by themselves, and waiting for a click, in a real reward chest.
+- The dungeon cards work in a real reward chest. Not tried there yet: cards opening by themselves, waiting for a
+  click, and hiding the real Roughly Enough Items list (tested with a stand-in that hooks in the same way).
 - Prices were downloaded inside the game, but not yet shown for a real drop. Items nobody sells or buys have none.
 - Custom drops from fishing, slayers and dungeons.
 
