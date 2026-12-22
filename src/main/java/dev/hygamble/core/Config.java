@@ -10,8 +10,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.stream.Stream;
 
 /** Settings, play-money balance and collection, stored as one JSON file. */
 public class Config {
@@ -54,6 +59,46 @@ public class Config {
 			new CustomDrop("Slayer's Lucky Coin", CustomDrop.Source.SLAYER, 100, 0xFF55FF),
 			new CustomDrop("Handle of Nothing", CustomDrop.Source.DUNGEON, 50, 0xFF5555)));
 	public List<ChatTrigger> chatTriggers = new ArrayList<>();
+
+	/** Settings of single items, by {@link #itemKey}. Items on AUTO are left out. */
+	public Map<String, ItemMode> itemModes = new TreeMap<>();
+	/** Names of items that turned up in chat, newest first. */
+	public List<String> seenItems = new ArrayList<>();
+	private static final int MAX_SEEN = 300;
+
+	/** The name without amounts such as "3x " or " x3", so every stack size shares one setting. */
+	static String itemName(String item) {
+		return item.replaceFirst("^[\\d,]+x\\s+", "").replaceFirst("\\s+x[\\d,]+$", "").strip();
+	}
+
+	private static String itemKey(String item) {
+		return itemName(item).toLowerCase(Locale.ROOT);
+	}
+
+	public ItemMode mode(String item) {
+		return itemModes.getOrDefault(itemKey(item), ItemMode.AUTO);
+	}
+
+	public void setMode(String item, ItemMode mode) {
+		if (mode == ItemMode.AUTO) itemModes.remove(itemKey(item));
+		else itemModes.put(itemKey(item), mode);
+	}
+
+	/** Adds an item to the list of known ones. Returns false if it was there already. */
+	public boolean see(String item) {
+		String name = itemName(item);
+		if (name.isEmpty() || items("").stream().anyMatch(name::equalsIgnoreCase)) return false;
+		seenItems.addFirst(name);
+		while (seenItems.size() > MAX_SEEN) seenItems.removeLast();
+		return true;
+	}
+
+	/** Every known item whose name contains the text: first the ones seen in chat, then the built-in list. */
+	public List<String> items(String search) {
+		String text = search.strip().toLowerCase(Locale.ROOT);
+		return Stream.concat(seenItems.stream(), Catalog.ITEMS.stream())
+				.filter(i -> i.toLowerCase(Locale.ROOT).contains(text)).toList();
+	}
 
 	/** Newest first. */
 	public List<Drop> history = new ArrayList<>();
@@ -112,6 +157,10 @@ public class Config {
 		coins = Math.max(0, coins);
 		if (customDrops == null) customDrops = new ArrayList<>();
 		if (chatTriggers == null) chatTriggers = new ArrayList<>();
+		if (itemModes == null) itemModes = new TreeMap<>();
+		itemModes.values().removeIf(Objects::isNull);
+		if (seenItems == null) seenItems = new ArrayList<>();
+		seenItems.removeIf(Objects::isNull);
 		if (history == null) history = new ArrayList<>();
 		history.removeIf(d -> d == null || d.name == null);
 		if (theme == null) theme = Theme.FANTASY;
@@ -140,6 +189,7 @@ public class Config {
 	}
 
 	public boolean wants(DropEvent event) {
+		if (event.mode() != ItemMode.AUTO) return event.mode() != ItemMode.OFF;
 		return switch (event.kind()) {
 			case DROP -> drops && event.tier() >= minDropTier;
 			case PET -> pets;

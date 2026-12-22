@@ -5,6 +5,7 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Real drops become case openings.** Rare drops, pets, your own dyes, fishing catches, rare crops and Archfiend Dice rolls are held back from chat, spun on screen, then revealed. The outcome is always the one Hypixel sent.
 - **Real 3D in chunky pixels.** The rarest drops, pets and dyes get a slot machine, dice rolls get a rolling die and everything else gets a quick reel. The show grows with rarity, and the item's name flips in letter by letter with matching effects.
 - **Two designs.** Dark Fantasy and Neon Vegas, switchable in the settings, with a spin display you can move and resize.
+- **Settings per item.** Every known item can be Auto, Off, Reel or Slots. New items are learned from chat.
 - **Focus mode.** While a spin runs, the rest of the HUD is hidden and reward jingles are muted, so nothing spoils the result. The HUD comes back when your health is low.
 - **Recent drops.** A page with your latest real drops.
 - **Custom drops.** Made-up items with your own odds, rolled on kills, blocks, fishing, slayers or dungeons. They exist only in this mod.
@@ -17,6 +18,7 @@ Press `G` to open the casino, or to skip a running spin.
 | `/gamble` | Open the casino and settings |
 | `/gamble test drop\|common\|pet\|dye\|dice` | Preview a spin |
 | `/gamble custom add <source> <oneIn> <name>` | Add a custom drop |
+| `/gamble item auto\|off\|reel\|slots <item>` | Set the animation of one item |
 | `/gamble custom list`, `/gamble custom remove <name>` | Manage custom drops |
 | `/gamble custom slots <name>`, `/gamble custom reel <name>` | Choose the animation of a custom drop |
 | `/gamble stats`, `/gamble reload` | Statistics, re-read the config |

@@ -14,6 +14,7 @@ import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
 import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.DropParser;
+import dev.hygamble.core.ItemMode;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -59,6 +60,7 @@ final class GambleCommand {
 						.then(test("pet", "PET DROP! Baby Yeti (+300 ✯ Magic Find)"))
 						.then(test("dye", "WOW! %s found a Necron Dye!"))
 						.then(test("dice", "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤")))
+				.then(items())
 				.then(literal("custom")
 						.then(literal("list").executes(c -> {
 							for (CustomDrop drop : config().customDrops) {
@@ -78,6 +80,25 @@ final class GambleCommand {
 									return say(c.getSource(), removed ? "Removed " + name : "No custom drop called " + name);
 								})))
 						.then(add)));
+	}
+
+	private static LiteralArgumentBuilder<FabricClientCommandSource> items() {
+		LiteralArgumentBuilder<FabricClientCommandSource> item = literal("item");
+		for (ItemMode mode : ItemMode.values()) {
+			item.then(literal(mode.name().toLowerCase(Locale.ROOT)).then(argument("name", StringArgumentType.greedyString())
+					.suggests((c, builder) -> {
+						config().items(builder.getRemaining()).forEach(builder::suggest);
+						return builder.buildFuture();
+					})
+					.executes(c -> {
+						String name = StringArgumentType.getString(c, "name").strip();
+						config().see(name);
+						config().setMode(name, mode);
+						HygambleClient.markDirty();
+						return say(c.getSource(), name + ": " + mode.title);
+					})));
+		}
+		return item;
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> style(String name, boolean slots) {

@@ -81,6 +81,11 @@ public final class HygambleClient implements ClientModInitializer {
 		ActivityTracker.onChat(DropParser.clean(text));
 
 		Optional<DropEvent> event = DropParser.parse(text, Minecraft.getInstance().getUser().getName(), config.triggers());
+		if (event.isPresent() && event.get().hasItem()) {
+			String item = event.get().item();
+			if (config.see(item)) markDirty();
+			event = Optional.of(event.get().with(config.mode(item)));
+		}
 		if (event.isEmpty() || !config.wants(event.get())) return true;
 
 		// When too many are waiting the message simply shows up as usual.

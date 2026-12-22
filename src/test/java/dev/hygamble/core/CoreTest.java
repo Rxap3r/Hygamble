@@ -155,6 +155,33 @@ class CoreTest {
 	}
 
 	@Test
+	void itemSettingsBeatTheGeneralOnes() {
+		Config config = new Config();
+		DropEvent stick = parse("RARE DROP! Daedalus Stick (+300% ✯ Magic Find)").orElseThrow();
+		assertFalse(config.wants(stick.with(config.mode(stick.item()))));
+
+		config.setMode("daedalus stick", ItemMode.SLOTS);
+		DropEvent chosen = stick.with(config.mode(stick.item()));
+		assertTrue(config.wants(chosen) && chosen.slots());
+		assertEquals(2, chosen.level());
+
+		config.setMode("Baby Yeti", ItemMode.OFF);
+		assertFalse(config.wants(parse("PET DROP! Baby Yeti").orElseThrow().with(config.mode("Baby Yeti"))));
+		config.setMode("Baby Yeti", ItemMode.AUTO);
+		assertEquals(1, config.itemModes.size());
+	}
+
+	@Test
+	void learnsItemsOnceWhateverTheAmount() {
+		Config config = new Config();
+		assertTrue(config.see("3x Odd Thing"));
+		assertFalse(config.see("odd thing x12"));
+		assertFalse(config.see("Necron's Handle"));
+		assertEquals(List.of("Odd Thing"), config.items("odd th"));
+		assertEquals("Odd Thing", config.items("").getFirst());
+	}
+
+	@Test
 	void settlesBets() {
 		Config config = new Config();
 		config.coins = 100;
@@ -168,7 +195,9 @@ class CoreTest {
 		Path file = dir.resolve("c.json");
 		Config config = new Config();
 		config.customDrops.getFirst().found = 3;
+		config.setMode("Null Atom", ItemMode.REEL);
 		config.save(file);
+		assertEquals(ItemMode.REEL, Config.load(file).mode("Null Atom"));
 		assertEquals(3, Config.load(file).customDrops.getFirst().found);
 
 		Files.writeString(file, "{\"minDropTier\":99,\"customDrops\":[{\"name\":\"x\",\"source\":\"NOPE\"}],"

@@ -6,6 +6,7 @@ import dev.hygamble.client.HygambleClient;
 import dev.hygamble.client.Icons;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.ItemMode;
 import dev.hygamble.core.SlotGame;
 import dev.hygamble.core.Theme;
 import java.util.ArrayList;
@@ -49,6 +50,12 @@ public class HygambleGameTest implements FabricClientGameTest {
 			send(world, "RARE DROP! Enchanted Bone (+300% ✯ Magic Find)");
 			context.waitTicks(5);
 			check(!context.computeOnClient(c -> HygambleClient.hud().busy()), "a drop below the minimum tier spun");
+			check(context.computeOnClient(c -> config().seenItems).contains("Enchanted Bone"), "item was not learned");
+			context.runOnClient(c -> config().setMode("Enchanted Bone", ItemMode.REEL));
+			send(world, "RARE DROP! Enchanted Bone (+300% ✯ Magic Find)");
+			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
+			context.runOnClient(c -> config().history.clear());
 			context.runOnClient(c -> config().minDropTier = 0);
 
 			send(world, "§6§lINSANE DROP! §r§f(Judgement Core) §b(+300% ✯ Magic Find)");
@@ -89,6 +96,17 @@ public class HygambleGameTest implements FabricClientGameTest {
 			shot(context, "Custom", "8_custom");
 			context.clickScreenButton("Reel");
 			check(context.computeOnClient(c -> config().customDrops.getFirst().slots), "style button did nothing");
+			shot(context, "Items", "8_items");
+			context.getInput().setCursorPos(427, 430);
+			context.getInput().pressMouse(0);
+			context.getInput().typeChars("handle");
+			context.waitTicks(2);
+			context.clickScreenButton("Auto");
+			context.clickScreenButton("Off");
+			context.clickScreenButton("Reel");
+			context.waitTicks(2);
+			context.takeScreenshot("8_items_search");
+			check(context.computeOnClient(c -> config().mode("Necron's Handle")) == ItemMode.SLOTS, "item button did nothing");
 			shot(context, "Settings", "9_settings_fantasy");
 			context.clickScreenButton("Design: Dark Fantasy");
 			check(context.computeOnClient(c -> config().theme) == Theme.NEON, "theme did not change");

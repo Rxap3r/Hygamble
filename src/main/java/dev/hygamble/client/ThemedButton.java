@@ -3,6 +3,7 @@ package dev.hygamble.client;
 import dev.hygamble.core.Theme;
 import dev.hygamble.pixel.Color;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
@@ -30,8 +31,15 @@ class ThemedButton extends Button {
 
 		// As a plain string, because inactive messages come pre-coloured grey.
 		int text = active || selected ? 0xFFFFFF : 0x9A9AA2;
-		graphics.centeredText(Minecraft.getInstance().font, getMessage().getString(), getX() + getWidth() / 2, getY() + 5 + down,
-				0xFF000000 | text);
+		Font font = Minecraft.getInstance().font;
+		String label = getMessage().getString();
+		// Shrink long labels instead of letting them run over the edge.
+		float size = Math.min(1, (getWidth() - 4F) / Math.max(1, font.width(label)));
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(getX() + getWidth() / 2F, getY() + 9 + down);
+		graphics.pose().scale(size, size);
+		graphics.centeredText(font, label, 0, -4, 0xFF000000 | text);
+		graphics.pose().popMatrix();
 	}
 
 	/** A block seen slightly from above: lit top edge, shaded front below. */

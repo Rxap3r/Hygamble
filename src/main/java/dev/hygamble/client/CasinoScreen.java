@@ -7,6 +7,7 @@ import dev.hygamble.core.DiceGame;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.DropParser;
 import dev.hygamble.core.Entry;
+import dev.hygamble.core.ItemMode;
 import dev.hygamble.core.ReelSpin;
 import dev.hygamble.core.SlotGame;
 import dev.hygamble.core.SlotSpin;
@@ -26,6 +27,7 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -34,7 +36,7 @@ import net.minecraft.util.Util;
 /** Play-money games, recent drops, custom drops and the settings. */
 public final class CasinoScreen extends Screen {
 	private enum Tab {
-		DICE("Dice"), DYES("Dyes"), SLOTS("Slots"), RECENT("Recent"), CUSTOM("Custom"), SETTINGS("Settings");
+		DICE("Dice"), DYES("Dyes"), SLOTS("Slots"), RECENT("Recent"), ITEMS("Items"), CUSTOM("Custom"), SETTINGS("Settings");
 
 		final String title;
 
@@ -53,6 +55,9 @@ public final class CasinoScreen extends Screen {
 	private Spin spin;
 	private int resultColor;
 	private int scroll;
+	private String query = "";
+	private List<String> shownItems = List.of();
+	private final List<Button> itemButtons = new ArrayList<>();
 	private final List<Button> playButtons = new ArrayList<>();
 	private DiceGame diceGame = DiceGame.ARCHFIEND;
 	private int left;
@@ -92,6 +97,7 @@ public final class CasinoScreen extends Screen {
 			case SLOTS -> playButton(-152, 100, "Spin", this::rollSlots);
 			case SETTINGS -> initSettings();
 			case CUSTOM -> initCustom();
+			case ITEMS -> initItems();
 			case RECENT -> { }
 		}
 
@@ -121,6 +127,37 @@ public final class CasinoScreen extends Screen {
 		toggle(slot, "Sounds", () -> config.sounds, v -> config.sounds = v);
 		toggle(slot, "Hide HUD in spins", () -> config.focus, v -> config.focus = v);
 		toggle(slot, "Only on SkyBlock", () -> config.onlyOnSkyblock, v -> config.onlyOnSkyblock = v);
+	}
+
+	private void initItems() {
+		EditBox search = new EditBox(font, left + 8, height - 30, right - left - 16, 18, Component.literal("Search items"));
+		search.setHint(Component.literal("Search items..."));
+		search.setValue(query);
+		search.setResponder(text -> {
+			if (text.equals(query)) return;
+			query = text;
+			scroll = 0;
+			listItems();
+		});
+		addRenderableWidget(search);
+		listItems();
+	}
+
+	/** Rebuilds only the buttons, so the search box keeps the cursor while typing. */
+	private void listItems() {
+		itemButtons.forEach(this::removeWidget);
+		itemButtons.clear();
+		List<String> items = config.items(query);
+		int rows = Math.max(0, (height - 84) / 22);
+		shownItems = items.subList(Math.min(scroll, items.size()), Math.min(scroll + rows, items.size()));
+		for (int row = 0; row < shownItems.size(); row++) {
+			String item = shownItems.get(row);
+			itemButtons.add(button(right - 68, 50 + row * 22, 60, config.mode(item).title, config.mode(item) != ItemMode.AUTO, b -> {
+				config.setMode(item, config.mode(item).next());
+				HygambleClient.markDirty();
+				listItems();
+			}));
+		}
 	}
 
 	private void initCustom() {
@@ -236,6 +273,7 @@ public final class CasinoScreen extends Screen {
 		if (isGame()) extractGame(graphics);
 		else if (tab == Tab.RECENT) extractRecent(graphics);
 		else if (tab == Tab.CUSTOM) extractCustom(graphics);
+		else if (tab == Tab.ITEMS) extractItems(graphics);
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 	}
 
@@ -368,6 +406,19 @@ public final class CasinoScreen extends Screen {
 		return minutes < 1440 ? minutes / 60 + "h ago" : minutes / 1440 + "d ago";
 	}
 
+	private void extractItems(GuiGraphicsExtractor graphics) {
+		for (int row = 0; row < shownItems.size(); row++) {
+			String item = shownItems.get(row);
+			int y = 50 + row * 22;
+			ItemMode mode = config.mode(item);
+			icon(graphics, Icons.get(item), left + 8, y, 1);
+			graphics.text(font, item, left + 30, y + 5, mode == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
+		}
+		if (shownItems.isEmpty()) {
+			graphics.centeredText(font, "Not known yet. Add it with /gamble item slots <name>", width / 2, height / 2, 0xFFAAAAAA);
+		}
+	}
+
 	private void extractCustom(GuiGraphicsExtractor graphics) {
 		for (int row = 0; row < customRows(); row++) {
 			CustomDrop drop = config.customDrops.get(row + scroll);
@@ -385,12 +436,14 @@ public final class CasinoScreen extends Screen {
 		int rows = switch (tab) {
 			case RECENT -> (config.history.size() + recentColumns() - 1) / recentColumns();
 			case CUSTOM -> config.customDrops.size();
+			case ITEMS -> config.items(query).size();
 			default -> 0;
 		};
 		int next = Math.clamp(scroll - (int) Math.signum(vertical), 0, Math.max(0, rows - 1));
 		if (next == scroll) return false;
 		scroll = next;
 		if (tab == Tab.CUSTOM) rebuildWidgets();
+		if (tab == Tab.ITEMS) listItems();
 		return true;
 	}
 
