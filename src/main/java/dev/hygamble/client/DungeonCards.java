@@ -46,6 +46,9 @@ public final class DungeonCards {
 	private static final int BLANK_MILLIS = 1600;
 	private static final int EXIT_MILLIS = 300;
 	private static final String[] PROMPTS = {"Open a card", "Open another", "The last one..."};
+	private static final String[] AUTO_PROMPTS = {"The first card...", "The second card...", "The last one..."};
+	/** Milliseconds until the hint to click appears. */
+	private static final int HINT_MILLIS = 1200;
 	private static final int BLANK_COLOR = 0xA8A4B8;
 
 	private static final SpinView VIEW = new SpinView("cards");
@@ -63,6 +66,8 @@ public final class DungeonCards {
 	/** What the prize is worth, or 0. */
 	private static long coins;
 	private static boolean landed;
+	/** When the result began to leave, or -1. */
+	private static long leavingAt = -1;
 
 	/** Contents already revealed, so going back to a menu does not play again. */
 	private static final Set<String> seen = new HashSet<>();
@@ -167,6 +172,7 @@ public final class DungeonCards {
 		spin = null;
 		prize = null;
 		landed = false;
+		leavingAt = -1;
 		loot = List.of();
 		settled = 0;
 	}
@@ -188,6 +194,7 @@ public final class DungeonCards {
 			load(now);
 			return;
 		}
+		if (spin.due(HygambleClient.config().cardPace.millis, now) && spin.openNext(now)) Sounds.card();
 		if (spin.pollStep(now) && !spin.landed(now)) Sounds.heartbeat();
 		if (!spin.landed(now)) return;
 		if (!landed) {
@@ -196,7 +203,8 @@ public final class DungeonCards {
 			finish();
 		}
 		Sounds.count(coins, spin.sinceLanded(now));
-		if (spin.sinceLanded(now) > stay()) uncover();
+		if (leavingAt < 0 && !HygambleClient.config().cardsWait && spin.sinceLanded(now) > stay() - EXIT_MILLIS) leavingAt = now;
+		if (leavingAt >= 0 && now - leavingAt > EXIT_MILLIS) uncover();
 	}
 
 	/** Waits for the contents, then decides whether there is anything to play for. */
@@ -226,7 +234,9 @@ public final class DungeonCards {
 		Icons.refresh();
 		Entry entry = prize == null ? null : new Entry(prize.item(), prize.color());
 		if (entry != null) Icons.prepare(List.of(entry));
-		spin = new CardSpin(entry, Math.max(1200, HygambleClient.config().spinMillis * 2 / 5), now);
+		Config config = HygambleClient.config();
+		int duration = config.cardPace == Dungeon.Pace.FAST ? 700 : Math.max(1200, config.spinMillis * 2 / 5);
+		spin = new CardSpin(entry, duration, now);
 	}
 
 	/** Called once the contents are no secret any more. */
@@ -309,7 +319,7 @@ public final class DungeonCards {
 
 	/** One more press moves on, but not one made in the heat of the reveal. */
 	private static void leave(long now) {
-		if (spin.sinceLanded(now) > 600) uncover();
+		if (leavingAt < 0 && spin.sinceLanded(now) > 600) leavingAt = now;
 	}
 
 	private static void skip() {
@@ -338,7 +348,7 @@ public final class DungeonCards {
 
 		long now = Util.getMillis();
 		spin.hover(card(screen, mouseX, mouseY), now);
-		double exit = spin.landed(now) ? Math.clamp((spin.sinceLanded(now) - stay() + EXIT_MILLIS) / (double) EXIT_MILLIS, 0, 1) : 0;
+		double exit = leavingAt < 0 ? 0 : Math.clamp((now - leavingAt) / (double) EXIT_MILLIS, 0, 1);
 		int level = prize == null ? 0 : prize.level();
 		int color = prize == null ? BLANK_COLOR : prize.color();
 		if (prize != null && level == 3 && spin.landed(now) && HygambleClient.config().effects) {
@@ -351,10 +361,15 @@ public final class DungeonCards {
 				Math.round((screen.height - Scenes.HEIGHT * scale) / 2));
 		graphics.pose().scale((float) scale, (float) scale);
 		Letters letters = Icons.letters();
-		String text = spin.last() < 0 ? PROMPTS[CardSpin.CARDS - spin.left()] : prize == null ? "Nothing this time" : prize.item();
+		String text = spin.last() < 0 ? (HygambleClient.config().cardPace.millis > 0 ? AUTO_PROMPTS : PROMPTS)[CardSpin.CARDS - spin.left()] : prize == null ? "Nothing this time" : prize.item();
 		VIEW.extract(graphics, scale, spin, level, color,
 				letters == null ? null : new Caption(letters, text, prize != null && !text.endsWith(" Dye"),
 						spin.last() < 0 ? 0 : coins, HygambleClient.config().effects), exit, now);
 		graphics.pose().popMatrix();
+
+		if (HygambleClient.config().cardsWait && leavingAt < 0 && spin.landed(now) && spin.sinceLanded(now) > HINT_MILLIS) {
+			int shine = 0x90 + (int) (0x50 * Math.sin(now / 350.0));
+			graphics.centeredText(Minecraft.getInstance().font, "Click to continue", screen.width / 2, screen.height - 14, shine << 24 | 0xFFFFFF);
+		}
 	}
 }

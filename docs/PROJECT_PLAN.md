@@ -36,6 +36,7 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | Auction prices come from hysky.de | Works and has daily averages; moulberry.codes was down |
 | 2026-12-22 | The mod may download public price lists | Prices were asked for; nothing about the player is sent |
 | 2026-12-22 | The cost of a dice roll is measured with the purse | The description is rounded and other mods disagree |
+| 2026-12-22 | The result of the dungeon cards waits for a click by default | It was asked for; a big drop should not vanish by itself |
 | 2026-12-22 | MIT license | Free to use, change and share |
 | 2026-12-22 | Test builds come from a "Build and test" run started by hand | They can be downloaded without a release |
 

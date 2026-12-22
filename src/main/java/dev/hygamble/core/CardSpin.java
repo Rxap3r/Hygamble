@@ -7,6 +7,7 @@ package dev.hygamble.core;
 public final class CardSpin extends Spin {
 	public static final int CARDS = 3;
 	private static final int TURN_MILLIS = 380;
+	private static final int DEAL_MILLIS = 750;
 	private static final double[] HEARTBEATS = {0.12, 0.3, 0.46, 0.6, 0.72};
 	/** Milliseconds a card takes to rise under the mouse. */
 	private static final double LIFT_MILLIS = 60;
@@ -71,6 +72,11 @@ public final class CardSpin extends Spin {
 		opened = next;
 		changedAt = now;
 		return true;
+	}
+
+	/** Whether it is time for the next card if they open by themselves. The deal needs a moment first. */
+	public boolean due(int pause, long now) {
+		return pause > 0 && last < 0 && sinceChange(now) >= pause && age(now) >= DEAL_MILLIS;
 	}
 
 	/** Opens the leftmost closed card, for playing without a mouse. */

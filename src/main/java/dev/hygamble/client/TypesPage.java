@@ -24,11 +24,6 @@ final class TypesPage extends MenuPage {
 		type(y, "Archfiend Dice", "Rolls of your Archfiend and High Class Dice.", () -> config.dice, () -> config.dice = !config.dice);
 		type(y, "Fishing treasure", "Good, great and outstanding catches.", () -> config.catches, () -> config.catches = !config.catches);
 		type(y, "Rare crops", "RARE CROP! messages while farming.", () -> config.crops, () -> config.crops = !config.crops);
-		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Dungeon chests", () -> switch (config.dungeon) {
-			case EVERY_RUN -> "Three cards to open, once per run and for great loot.";
-			case GREAT_ONLY -> "Three cards to open, only if there is great loot inside.";
-			case OFF -> "Reward chests open normally.";
-		}, () -> config.dungeon.title, d -> config.dungeon = d > 0 ? config.dungeon.next() : config.dungeon.next().next()), y);
 		type(y, "My own drops", "Made-up drops from the My drops page.",
 				() -> config.customDropsEnabled, () -> config.customDropsEnabled = !config.customDropsEnabled);
 	}

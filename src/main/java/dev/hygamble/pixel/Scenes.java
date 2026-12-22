@@ -265,9 +265,11 @@ public final class Scenes {
 
 		r.box(t, left, top, -1.5, CARD_WIDTH, CARD_HEIGHT, 3, 2, Color.scale(theme.trim, dim * 0.8));
 
-		if (prize != null) {
+		// Thick items would stick out at the back and give themselves away, so they rise out of the card as it turns.
+		double raised = Math.clamp(facing, 0, 1);
+		if (prize != null && raised > 0) {
 			double out = won < 0 ? 0 : overshoot(Math.min(1, won / 0.5));
-			r.item(t.move(0, -out * 2, 4 + out * 16).rotY(won < 0 ? 0 : won * 2.4).scale(1.7 + out * 0.7), icons.apply(prize), 2);
+			r.item(t.move(0, -out * 2, 4 + out * 16).rotY(won < 0 ? 0 : won * 2.4).scale((1.7 + out * 0.7) * raised), icons.apply(prize), 2);
 		}
 	}
 

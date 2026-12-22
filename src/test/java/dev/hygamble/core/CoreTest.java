@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import dev.hygamble.pixel.Letters;
 import dev.hygamble.pixel.Raster;
 import dev.hygamble.pixel.Scenes;
+import dev.hygamble.pixel.Sprite;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -313,7 +314,7 @@ class CoreTest {
 				"dungeon", "sounds", "minDropTier", "spinMillis", "effects", "focus", "theme", "hudX", "hudY",
 				"hudScale", "small", "smallX", "smallY", "smallScale", "coins", "wagered", "won", "realSpins",
 				"customDrops", "chatTriggers", "itemModes", "seenItems", "history", "unrecognised", "prices", "diceLogs",
-				"rollCosts")));
+				"rollCosts", "cardPace", "cardsWait")));
 	}
 
 	@Test
@@ -374,6 +375,50 @@ class CoreTest {
 				}
 			}
 		}
+	}
+
+	/** Whatever is on it, a card that has not turned yet must look like any other. */
+	@Test
+	void cardsKeepTheirSecretUntilTheyTurn() {
+		int[] skin = new int[Sprite.SKIN * Sprite.SKIN];
+		java.util.Arrays.fill(skin, 0xFFFF00FF);
+		int[] flat = new int[Sprite.SIZE * Sprite.SIZE];
+		java.util.Arrays.fill(flat, 0xFFFF00FF);
+		for (Sprite sprite : List.of(Sprite.head(skin), new Sprite(flat, null))) {
+			CardSpin prize = new CardSpin(new Entry("Prize", 0xFF00FF), 1500, 0);
+			CardSpin blank = new CardSpin(null, 1500, 0);
+			int compared = 0;
+			for (long now = 0; now < 4000; now += 45) {
+				for (CardSpin spin : List.of(prize, blank)) {
+					if (now >= 900) spin.open(0, now);
+					if (now >= 1200) spin.open(2, now);
+					if (now >= 1500) spin.open(1, now);
+				}
+				// Half turned is the earliest moment the front can be seen.
+				if (prize.turned(1, now) > 0.4) break;
+				Raster with = Scenes.canvas(prize, 1);
+				Raster without = Scenes.canvas(blank, 1);
+				Scenes.draw(with, prize, Theme.FANTASY, e -> sprite, 3, 0xFF00FF, null, 0, now);
+				Scenes.draw(without, blank, Theme.FANTASY, e -> sprite, 0, 0, null, 0, now);
+				org.junit.jupiter.api.Assertions.assertArrayEquals(without.pixels, with.pixels, "given away after " + now);
+				compared++;
+			}
+			assertTrue(compared > 50, "stopped too early");
+		}
+	}
+
+	@Test
+	void cardsOpenByThemselvesAtTheChosenPace() {
+		CardSpin spin = new CardSpin(null, 1000, 0);
+		assertFalse(spin.due(0, 60_000));
+		assertFalse(spin.due(250, 500));
+		assertTrue(spin.due(250, 800));
+		spin.open(0, 800);
+		assertFalse(spin.due(1000, 1700));
+		assertTrue(spin.due(1000, 1800));
+		spin.open(1, 1800);
+		spin.open(2, 2800);
+		assertFalse(spin.due(1000, 60_000));
 	}
 
 	@Test

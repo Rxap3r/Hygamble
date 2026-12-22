@@ -28,6 +28,9 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 - New page **History → Dice profit**: rolls, what you paid, the price of used up dice, what you won, profit and average
   per roll, for each kind of dice.
 - **History** has a **Clear history** button, and a right-click removes a single drop.
+- Dungeon cards no longer give away items with a 3D look, such as Master Stars, which stuck out at the back of the card.
+- New page **Drops → Dungeons**: the cards can open by themselves, slowly, every second or very fast.
+- The result of the dungeon cards stays until you click. This can be turned off on the same page.
 - The animation can be resized in steps of 10%, from 10% to 200%.
 - Test spins show a random drop each time. Type an item after the command to choose it, such as
   `/hygamble test slots Judgement Core`, or a number for the dice, such as `/hygamble test highclassdice 6`.

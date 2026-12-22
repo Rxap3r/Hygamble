@@ -10,6 +10,7 @@ import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
 import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceLog;
+import dev.hygamble.core.Dungeon;
 import dev.hygamble.core.ItemMode;
 import dev.hygamble.core.Prices;
 import dev.hygamble.core.SlotGame;
@@ -165,6 +166,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> config().unrecognised.isEmpty()), "the list was not cleared");
 			context.waitTicks(2);
 			context.takeScreenshot("8_unrecognised_empty");
+			shot(context, "Dungeons", "8_dungeons");
 			shot(context, "Items", "8_items");
 			context.getInput().setCursorPos(427, 404);
 			context.getInput().pressMouse(0);
@@ -303,16 +305,19 @@ public class HygambleGameTest implements FabricClientGameTest {
 			purse(context, world, "8,666,668");
 			context.waitFor(c -> Long.valueOf(666_666).equals(config().rollCosts.get(DiceKind.ARCHFIEND)), TIMEOUT);
 
-			command(context, "/hygamble test dungeon");
+			context.runOnClient(c -> {
+				config().cardsWait = true;
+				config().cardPace = Dungeon.Pace.FAST;
+			});
+			command(context, "/hygamble test dungeon First Master Star");
 			context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
-			context.waitTicks(20);
-			for (int i = 0; i < 3; i++) {
-				context.getInput().pressKey(InputConstants.KEY_SPACE);
-				context.waitTicks(10);
-			}
-			context.waitFor(c -> DungeonCards.spin() == null || DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
-			context.waitTicks(16);
+			context.waitFor(c -> DungeonCards.spin().last() >= 0, TIMEOUT);
+			context.waitTicks(3);
+			context.takeScreenshot("17_dungeon_secret");
+			context.waitFor(c -> DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
+			context.waitTicks(40);
 			context.takeScreenshot("17_dungeon_test");
+			context.getInput().pressKey(InputConstants.KEY_SPACE);
 			context.waitFor(c -> c.gui.screen() == null, TIMEOUT);
 
 			command(context, "/hygamble");
@@ -382,9 +387,14 @@ public class HygambleGameTest implements FabricClientGameTest {
 		context.waitFor(c -> DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
 		context.waitTicks(16);
 		context.takeScreenshot("13_cards_blank");
+		// The result stays until the player clicks.
+		context.waitTicks(80);
+		check(context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "the result left without a click");
+		context.getInput().pressMouse(0);
 		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
 		check(context.computeOnClient(c -> c.player.containerMenu.slots.get(11).hasItem()), "the click reached the chest");
 
+		context.runOnClient(c -> config().cardsWait = false);
 		// A later chest plays only for something great.
 		openMenu(world, "Gold Chest", item(Items.PAPER, "Undead Essence x9"), button());
 		waitForTitle(context, "Gold Chest");

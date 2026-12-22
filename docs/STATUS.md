@@ -42,6 +42,7 @@ git log --oneline origin/main..origin/dev
 - Items with Hypixel's own models (its resource pack is needed), skins downloaded by the game itself, resource
   packs made for SkyBlock.
 - Dice: whether the purse is read from the real sidebar to measure a roll (666,666 and 6,666,666 until then), and a seven.
+- The dungeon cards opening by themselves, and waiting for a click, in a real reward chest.
 - Prices were downloaded inside the game, but not yet shown for a real drop. Items nobody sells or buys have none.
 - Custom drops from fishing, slayers and dungeons.
 

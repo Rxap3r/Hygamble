@@ -26,6 +26,27 @@ public final class Dungeon {
 		}
 	}
 
+	/** Who opens the cards, and how fast. The names are saved, so keep them. */
+	public enum Pace {
+		CLICK("By clicking", 0),
+		SLOW("Every 2 s", 2000),
+		NORMAL("Every 1 s", 1000),
+		FAST("Very fast", 250);
+
+		public final String title;
+		/** Milliseconds between two cards, or 0 if the player opens them. */
+		public final int millis;
+
+		Pace(String title, int millis) {
+			this.title = title;
+			this.millis = millis;
+		}
+
+		public Pace step(int by) {
+			return values()[Math.floorMod(ordinal() + by, values().length)];
+		}
+	}
+
 	/** @param level 2 for a great item, 3 for the best ones, 0 for anything else */
 	public record Loot(String item, int color, int level) {
 	}

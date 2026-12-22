@@ -35,6 +35,7 @@ public final class CasinoScreen extends Screen {
 		DICE_PROFIT(Tab.HISTORY, "Dice profit", DicePage::new),
 		TYPES(Tab.DROPS, "Types", TypesPage::new),
 		ITEMS(Tab.DROPS, "Items", ItemsPage::new),
+		DUNGEONS(Tab.DROPS, "Dungeons", DungeonPage::new),
 		MINE(Tab.DROPS, "My drops", MyDropsPage::new),
 		MISSED(Tab.DROPS, "Unrecognised", MissedPage::new),
 		NEW_DROP(Tab.DROPS, null, NewDropPage::new),
