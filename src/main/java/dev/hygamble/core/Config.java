@@ -34,6 +34,8 @@ public class Config {
 
 	/** Big effects such as particles, coins and flashes. */
 	public boolean effects = true;
+	/** Hide the rest of the HUD and mute reward jingles while a spin is on screen. */
+	public boolean focus = true;
 	public Theme theme = Theme.FANTASY;
 	/** Centre of the spin display, as a fraction of the screen. */
 	public double hudX = 0.5;

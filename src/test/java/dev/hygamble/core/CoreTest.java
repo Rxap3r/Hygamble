@@ -122,6 +122,14 @@ class CoreTest {
 	}
 
 	@Test
+	void mutesOnlyRewardSounds() {
+		assertTrue(Spoilers.isJingle("entity.player.levelup"));
+		assertTrue(Spoilers.isJingle("block.note_block.pling"));
+		assertFalse(Spoilers.isJingle("entity.wither.spawn"));
+		assertFalse(Spoilers.isJingle("entity.player.hurt"));
+	}
+
+	@Test
 	void settlesBets() {
 		Config config = new Config();
 		config.coins = 100;

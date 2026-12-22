@@ -5,6 +5,7 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Real drops become case openings.** Rare drops, pets, your own dyes, fishing catches, rare crops and Archfiend Dice rolls are held back from chat, spun on screen, then revealed. The outcome is always the one Hypixel sent.
 - **Real 3D in chunky pixels.** The rarest drops, pets and dyes get a slot machine, dice rolls get a rolling die and everything else gets a quick reel. The show grows with rarity.
 - **Two designs.** Dark Fantasy and Neon Vegas, switchable in the settings, with a spin display you can move and resize.
+- **Focus mode.** While a spin runs, the rest of the HUD is hidden and reward jingles are muted, so nothing spoils the result. The HUD comes back when your health is low.
 - **Recent drops.** A page with your latest real drops.
 - **Custom drops.** Made-up items with your own odds, rolled on kills, blocks, fishing, slayers or dungeons. They exist only in this mod.
 - **Casino.** Dice, dyes and slots with play money. No real coins are ever involved.

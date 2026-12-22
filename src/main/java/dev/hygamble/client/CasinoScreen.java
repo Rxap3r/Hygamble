@@ -119,6 +119,7 @@ public final class CasinoScreen extends Screen {
 		toggle(slot, "Rare crops", () -> config.crops, v -> config.crops = v);
 		toggle(slot, "Custom drops", () -> config.customDropsEnabled, v -> config.customDropsEnabled = v);
 		toggle(slot, "Sounds", () -> config.sounds, v -> config.sounds = v);
+		toggle(slot, "Hide HUD in spins", () -> config.focus, v -> config.focus = v);
 		toggle(slot, "Only on SkyBlock", () -> config.onlyOnSkyblock, v -> config.onlyOnSkyblock = v);
 	}
 

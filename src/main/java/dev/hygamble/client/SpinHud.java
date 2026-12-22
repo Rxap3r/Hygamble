@@ -81,6 +81,11 @@ public final class SpinHud {
 		return !queue.isEmpty();
 	}
 
+	/** Whether an outcome is still secret. */
+	public boolean secret() {
+		return busy() && !revealed;
+	}
+
 	/** Whether the current spin has landed and its message is in chat. */
 	public boolean revealed() {
 		return busy() && revealed;

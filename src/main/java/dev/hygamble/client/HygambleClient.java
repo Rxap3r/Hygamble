@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.scores.DisplaySlot;
@@ -39,6 +40,7 @@ public final class HygambleClient implements ClientModInitializer {
 	private static Config config = new Config();
 	private static boolean dirty;
 	private static int ticks;
+	private static boolean inDanger;
 	/** Set while a held-back message is put into chat, so it is not caught a second time. */
 	private static boolean replaying;
 
@@ -61,6 +63,7 @@ public final class HygambleClient implements ClientModInitializer {
 				if (!HUD.skip()) openCasino();
 			}
 			HUD.tick();
+			watchHealth(client.player);
 			// Batch writes; the collection and balance can change often.
 			if (++ticks % 200 == 0) saveIfDirty();
 		});
@@ -133,6 +136,25 @@ public final class HygambleClient implements ClientModInitializer {
 		} finally {
 			replaying = false;
 		}
+	}
+
+	/** Below this share of health the HUD comes back, so focus mode cannot get you killed. */
+	private static final float DANGER = 0.4F;
+
+	/** Whether only the spin should be on screen right now. */
+	public static boolean focused() {
+		return config.focus && HUD.busy() && !inDanger;
+	}
+
+	private static void watchHealth(LocalPlayer player) {
+		// Stays set until all spins are over, so healing a little does not make the HUD flicker.
+		if (player == null || !HUD.busy()) inDanger = false;
+		if (player != null && player.getHealth() <= player.getMaxHealth() * DANGER) inDanger = true;
+	}
+
+	/** Whether reward jingles from the server should stay quiet. */
+	public static boolean muting() {
+		return config.focus && HUD.secret();
 	}
 
 	public static SpinHud hud() {

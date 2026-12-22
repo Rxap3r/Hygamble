@@ -47,7 +47,10 @@ public class HygambleGameTest implements FabricClientGameTest {
 
 			send(world, "§6§lINSANE DROP! §r§f(Judgement Core) §b(+300% ✯ Magic Find)");
 			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
+			world.getServer().runCommand("/title @a title \"SPOILER\"");
+			send(world, "Friend: gz on the drop");
 			context.waitTicks(15);
+			check(context.computeOnClient(c -> HygambleClient.focused() && HygambleClient.muting()), "focus mode is off");
 			context.takeScreenshot("1_slots_spinning");
 			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
 			context.waitTicks(16);
@@ -104,10 +107,15 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.clickScreenButton("Done");
 			context.setScreen(() -> null);
 
+			// Low health brings the HUD back in the middle of a spin.
+			world.getServer().runCommand("/damage @p 14");
+			context.waitFor(c -> c.player.getHealth() < 8, TIMEOUT);
 			send(world, "RARE DROP! Enchanted Diamond (+300% ✯ Magic Find)");
 			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			check(!context.computeOnClient(c -> HygambleClient.focused()), "HUD stayed hidden at low health");
 			context.waitTicks(8);
 			context.takeScreenshot("12_neon_reel");
+			check(!context.computeOnClient(c -> HygambleClient.focused()), "HUD vanished again after healing");
 			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
 			context.setScreen(() -> null);
 
