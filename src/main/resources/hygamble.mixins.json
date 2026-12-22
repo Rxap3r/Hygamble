@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ClientPacketListenerMixin",
-		"HudMixin"
+		"HudMixin",
+		"ScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

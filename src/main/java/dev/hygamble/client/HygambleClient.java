@@ -57,6 +57,7 @@ public final class HygambleClient implements ClientModInitializer {
 		ClientReceiveMessageEvents.ALLOW_GAME.register(HygambleClient::onMessage);
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> GambleCommand.register(dispatcher));
 		ActivityTracker.register();
+		DungeonCards.register();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (key.consumeClick()) {

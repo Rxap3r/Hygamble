@@ -13,6 +13,14 @@ final class Sounds {
 		play(SoundEvents.NOTE_BLOCK_HAT.value(), 1.4F, 0.5F);
 	}
 
+	static void heartbeat() {
+		play(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.6F, 1);
+	}
+
+	static void card() {
+		play(SoundEvents.BOOK_PAGE_TURN, 1.3F, 0.9F);
+	}
+
 	/** @param level -1 for a loss, otherwise how big the win is */
 	static void win(int level) {
 		if (level < 0) {

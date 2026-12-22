@@ -152,8 +152,12 @@ public final class SpinHud {
 	 * covers a whole number of real pixels. Otherwise some would come out wider than others.
 	 */
 	static double scale(int width, int height) {
+		return wholeScale(HygambleClient.config().hudScale, width, height);
+	}
+
+	static double wholeScale(double size, int width, int height) {
 		double fit = Math.min(width / (double) Scenes.WIDTH, height / (double) Scenes.HEIGHT);
-		double wanted = Math.min(HygambleClient.config().hudScale, fit);
+		double wanted = Math.min(size, fit);
 		int guiScale = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
 		double whole = Math.round(wanted * guiScale) / (double) guiScale;
 		if (whole > fit) whole -= 1.0 / guiScale;
@@ -161,7 +165,7 @@ public final class SpinHud {
 	}
 
 	/** A short flash and a lasting glow at the edges of the screen, for the very rarest drops. */
-	private static void screenGlow(GuiGraphicsExtractor graphics, int color, double seconds, double fade) {
+	static void screenGlow(GuiGraphicsExtractor graphics, int color, double seconds, double fade) {
 		int width = graphics.guiWidth();
 		int height = graphics.guiHeight();
 		int flash = (int) (150 * Math.max(0, 1 - seconds * 3));

@@ -32,6 +32,7 @@ public class Config {
 	public boolean catches = true;
 	public boolean crops = true;
 	public boolean customDropsEnabled = true;
+	public Dungeon.Mode dungeon = Dungeon.Mode.EVERY_RUN;
 	public boolean sounds = true;
 	/** Lowest tier that spins; see {@link DropParser#TIERS}. Plain rare drops are too common to spin by default. */
 	public int minDropTier = 1;
@@ -157,6 +158,7 @@ public class Config {
 		coins = Math.max(0, coins);
 		if (customDrops == null) customDrops = new ArrayList<>();
 		if (chatTriggers == null) chatTriggers = new ArrayList<>();
+		if (dungeon == null) dungeon = Dungeon.Mode.EVERY_RUN;
 		if (itemModes == null) itemModes = new TreeMap<>();
 		itemModes.values().removeIf(Objects::isNull);
 		if (seenItems == null) seenItems = new ArrayList<>();

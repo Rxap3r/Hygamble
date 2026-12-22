@@ -1,5 +1,6 @@
 package dev.hygamble.pixel;
 
+import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.Entry;
 import dev.hygamble.core.ReelSpin;
@@ -48,7 +49,7 @@ public final class Scenes {
 		r.clear();
 		// Seconds since landing, negative while spinning.
 		double won = spin.started() && spin.landed(now) ? spin.sinceLanded(now) / 1000.0 : -1;
-		double time = spin.elapsed(now) / 1000.0;
+		double time = (spin instanceof CardSpin cards ? cards.age(now) : spin.elapsed(now)) / 1000.0;
 		double size = overshoot(Math.min(1, time / 0.45)) * (1 - exit * exit);
 		if (size < 0.03) return;
 
@@ -57,6 +58,7 @@ public final class Scenes {
 			case SlotSpin slots -> machine(r, slots, theme, icons, level, size, now, time, won);
 			case ReelSpin reel -> carousel(r, reel, theme, icons, size, now, won);
 			case DiceSpin dice -> die(r, dice, theme, size, now, won);
+			case CardSpin cards -> cards(r, cards, theme, icons, level, color, now, time, won, exit);
 		};
 
 		if (level >= 2 && won >= 0 && !(spin instanceof DiceSpin)) coins(r, level, won, 58);
@@ -65,9 +67,19 @@ public final class Scenes {
 		r.bloom(1.1);
 		ground.run();
 		if (spin instanceof ReelSpin) r.fadeSides(26);
+		if (spin instanceof CardSpin cards) {
+			double glow = won < 0 ? cards.suspense(now) : 0;
+			// The same light for a prize and a blank, so it gives nothing away.
+			if (glow > 0) r.rays(CX, CY - 6, 74, time * 0.9, theme.glow, glow * 0.6);
+			if (cards.last() < 0 && caption != null && time > 0.7) {
+				double shown = cards.sinceChange(now) / 1000.0 - (cards.left() == CardSpin.CARDS ? 0.7 : 0);
+				caption.draw(r, CX, STAGE - 7, WIDTH - 12, theme, theme.text, 1, shown, 0);
+			}
+		}
+		boolean blank = spin instanceof CardSpin cards && cards.prize() == null;
 		if (won >= 0) {
 			double fade = Math.min(1, won * 5) * (1 - exit);
-			r.rays(CX, CY - 6, 60 + level * 24, time * 0.4, color, fade * (0.35 + level * 0.2));
+			if (!blank) r.rays(CX, CY - 6, 60 + level * 24, time * 0.4, color, fade * (0.35 + level * 0.2));
 			particles(r, theme, level * 40, won);
 			if (caption != null && won > 0.12) {
 				caption.draw(r, CX, STAGE - 7, WIDTH - 12, theme, color, level, won - 0.12, exit);
@@ -302,6 +314,124 @@ public final class Scenes {
 			r.glowBox(Transform.IDENTITY, -4 + i, 34 - i * 2, 24, 8 - i * 2, 2, 2, theme.trim);
 		}
 		return () -> { };
+	}
+
+	private static final int CARD_GAP = 64;
+	private static final int CARD_WIDTH = 50;
+	private static final int CARD_HEIGHT = 74;
+	private static final int CARD_Y = -10;
+
+	/** The face-down card at a point of the scene, or -1. */
+	public static int cardAt(double x, double y) {
+		if (Math.abs(y - CY - CARD_Y) > CARD_HEIGHT / 2.0 + 4) return -1;
+		for (int i = 0; i < CardSpin.CARDS; i++) {
+			if (Math.abs(x - CX - (i - 1) * CARD_GAP) <= CARD_WIDTH / 2.0 + 3) return i;
+		}
+		return -1;
+	}
+
+	private static Runnable cards(Raster r, CardSpin spin, Theme theme, Function<Entry, Sprite> icons, int level,
+			int color, long now, double time, double won, double exit) {
+		int last = spin.last();
+		double suspense = spin.suspense(now);
+		int place = -1;
+		for (int i = 0; i < CardSpin.CARDS; i++) {
+			// Dealt one after another from below, spinning into place.
+			double in = Math.clamp((time - i * 0.13) / 0.45, 0, 1);
+			if (in <= 0) continue;
+			double left = Math.pow(1 - in, 3);
+			double x = (i - 1) * CARD_GAP * (1 - left);
+			double y = CARD_Y + left * 150 + Math.sin(time * 2 + i * 1.3) * 1.5;
+			double z = 0;
+			double yaw = Math.sin(time * 1.4 + i) * 0.09;
+			double roll = left * 2.5;
+			double dim = 1;
+
+			double turned = spin.turned(i, now);
+			boolean chosen = i == last;
+			if (!chosen) dim -= spin.turned(i, now) * 0.25;
+			if (last >= 0 && !chosen) {
+				// The blanks make way for the card that matters.
+				x += (place * 78 - x) * suspense;
+				z -= suspense * 60;
+				dim -= suspense * 0.25;
+				place = 1;
+			}
+			if (chosen) {
+				x *= 1 - suspense;
+				z += suspense * 55;
+				if (won < 0) {
+					double shake = suspense * (1 - turned);
+					roll += Math.sin(time * 46) * 0.045 * shake;
+					x += Math.sin(time * 61) * 1.2 * shake;
+				} else if (spin.prize() != null) {
+					z += 14 * Math.exp(-won * 5);
+				}
+			}
+			double lift = spin.lift(i);
+			z += lift * 22 + Math.sin(turned * Math.PI) * 34;
+			y -= lift * 5;
+
+			Transform t = Transform.IDENTITY.move(x, y + exit * exit * 40, z).rotX(-0.08 - lift * 0.08)
+					.rotY(yaw * (1 - lift) + Math.PI * (1 + turned)).rotZ(roll).scale(1 - exit * exit);
+			card(r, t, theme, chosen ? spin.prize() : null, icons, color, dim, time, won);
+		}
+		return () -> { };
+	}
+
+	/** One card with its face towards +Z. */
+	private static void card(Raster r, Transform t, Theme theme, Entry prize, Function<Entry, Sprite> icons, int color,
+			double dim, double time, double won) {
+		int columns = CARD_WIDTH / 2;
+		int rows = CARD_HEIGHT / 2;
+		double left = -CARD_WIDTH / 2.0;
+		double top = -CARD_HEIGHT / 2.0;
+		int edge = Color.scale(prize == null ? theme.trim : Color.mix(color, 0xFFFFFF, 0.15), dim);
+		r.box(t, left, top, -1.5, CARD_WIDTH, CARD_HEIGHT, 3, 2, Color.scale(theme.trim, dim * 0.8));
+
+		double[] corner = {left, top, 1.6};
+		double[] right = {CARD_WIDTH, 0, 0};
+		double[] down = {0, CARD_HEIGHT, 0};
+		int inside = Color.scale(prize == null ? 0x34303C : Color.mix(theme.panel, color, 0.3), dim);
+		r.face(t, corner, right, down, columns, rows, (i, j) -> {
+			int rim = Math.min(Math.min(i, columns - 1 - i), Math.min(j, rows - 1 - j));
+			if (rim == 0) return Color.opaque(prize == null ? Color.scale(0x6A6476, dim) : edge);
+			if (prize == null) {
+				// A dull cross on worn paper.
+				int dx = Math.abs(i - columns / 2);
+				int dy = Math.abs(j - rows / 2);
+				if (dx < 7 && Math.abs(dx - dy) < 2) return Color.opaque(Color.scale(0x7D7689, dim));
+				return Color.opaque(Color.scale(inside, 0.85 + Color.noise(i, j) * 0.3));
+			}
+			double glow = Math.max(0, 1 - Math.hypot(i - columns / 2.0, j - rows / 2.0) / 15);
+			return Color.opaque(Color.mix(rim == 1 ? Color.scale(edge, 0.6) : inside, edge, rim == 1 ? 0 : glow * 0.55));
+		}, true);
+
+		// The back carries a diamond pattern around a glowing question mark.
+		Transform back = t.rotY(Math.PI);
+		double pulse = 0.75 + 0.25 * Math.sin(time * 4);
+		r.face(back, corner, right, down, columns, rows, (i, j) -> {
+			int rim = Math.min(Math.min(i, columns - 1 - i), Math.min(j, rows - 1 - j));
+			if (rim == 0 || rim == 2) return Color.opaque(Color.scale(theme.trim, dim));
+			int body = theme == Theme.NEON ? theme.body : theme.bodyDark;
+			if (rim == 1) return Color.opaque(Color.scale(body, dim * 0.7));
+			int d = Math.abs(i - columns / 2) + Math.abs(j - rows / 2);
+			if (d == 11) return Color.opaque(Color.scale(theme.trim, dim));
+			return Color.opaque(Color.scale(body, dim * (d < 11 ? 0.6 : (i + j) % 4 == 0 || (i - j) % 4 == 0 ? 1.35 : 0.95)));
+		}, true);
+		String[] mark = {"01110", "11011", "00011", "00110", "00100", "00000", "00100"};
+		for (int j = 0; j < mark.length; j++) {
+			for (int i = 0; i < 5; i++) {
+				if (mark[j].charAt(i) == '1') {
+					r.glowBox(back, -5 + i * 2, -7 + j * 2, 1.6, 2, 2, 1.4, Color.scale(theme.text, dim * pulse));
+				}
+			}
+		}
+
+		if (prize != null) {
+			double out = won < 0 ? 0 : overshoot(Math.min(1, won / 0.5));
+			r.item(t.move(0, -out * 2, 4 + out * 16).rotY(won < 0 ? 0 : won * 2.4).scale(1.7 + out * 0.7), icons.apply(prize), 2);
+		}
 	}
 
 	/** Fractions of the throw at which the die touches down. */

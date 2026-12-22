@@ -1,6 +1,7 @@
 package dev.hygamble.client;
 
 import dev.hygamble.core.Catalog;
+import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
 import dev.hygamble.core.DiceGame;
@@ -124,6 +125,7 @@ public final class CasinoScreen extends Screen {
 		toggle(slot, "Fishing catches", () -> config.catches, v -> config.catches = v);
 		toggle(slot, "Rare crops", () -> config.crops, v -> config.crops = v);
 		toggle(slot, "Custom drops", () -> config.customDropsEnabled, v -> config.customDropsEnabled = v);
+		setting(slot, () -> "Dungeon cards: " + config.dungeon.title, () -> config.dungeon = config.dungeon.next());
 		toggle(slot, "Sounds", () -> config.sounds, v -> config.sounds = v);
 		toggle(slot, "Hide HUD in spins", () -> config.focus, v -> config.focus = v);
 		toggle(slot, "Only on SkyBlock", () -> config.onlyOnSkyblock, v -> config.onlyOnSkyblock = v);
@@ -342,6 +344,7 @@ public final class CasinoScreen extends Screen {
 			case DiceSpin dice -> diceGame.title + " rolled " + dice.result() + ": ";
 			case ReelSpin reel -> reel.winner().label() + ": ";
 			case SlotSpin slots -> "";
+			case CardSpin cards -> "";
 		};
 		return what + (payout == 0 ? "lost your bet" : String.format("paid %,d", payout));
 	}

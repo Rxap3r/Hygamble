@@ -6,6 +6,7 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Real 3D in chunky pixels.** The rarest drops, pets and dyes get a slot machine, dice rolls get a rolling die and everything else gets a quick reel. The show grows with rarity, and the item's name flips in letter by letter with matching effects.
 - **Two designs.** Dark Fantasy and Neon Vegas, switchable in the settings, with a spin display you can move and resize.
 - **Settings per item.** Every known item can be Auto, Off, Reel or Slots. New items are learned from chat.
+- **Dungeon cards.** Once per run, three face-down cards cover the reward chest or the run's page at Croesus before the loot can be seen. Open them one by one by clicking or with Enter. The first two are blanks; the last one holds the great item, if the chest has one.
 - **Focus mode.** While a spin runs, the rest of the HUD is hidden and reward jingles are muted, so nothing spoils the result. The HUD comes back when your health is low.
 - **Recent drops.** A page with your latest real drops.
 - **Custom drops.** Made-up items with your own odds, rolled on kills, blocks, fishing, slayers or dungeons. They exist only in this mod.

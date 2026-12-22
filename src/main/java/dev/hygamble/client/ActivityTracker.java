@@ -67,6 +67,9 @@ final class ActivityTracker {
 
 	static void onChat(String line) {
 		if (line.startsWith("NICE! SLAYER BOSS SLAIN!")) HygambleClient.rollCustomDrops(Source.SLAYER);
-		else if (line.equals("> EXTRA STATS <")) HygambleClient.rollCustomDrops(Source.DUNGEON);
+		else if (line.equals("> EXTRA STATS <")) {
+			DungeonCards.newRun();
+			HygambleClient.rollCustomDrops(Source.DUNGEON);
+		}
 	}
 }

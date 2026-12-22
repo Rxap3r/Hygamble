@@ -2,6 +2,7 @@ package dev.hygamble.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** Reel fillers and the dye list. Only cosmetic: real drops always come from the chat message. */
@@ -54,8 +55,18 @@ public final class Catalog {
 			new Entry("Cropie", 0x5555FF), new Entry("Squash", 0xAA00AA),
 			new Entry("Fermento", 0xFFAA00), new Entry("Wheat", 0xAAAAAA), new Entry("Carrot", 0xAAAAAA));
 
+	/** Dungeon loot that gets the full show. */
+	public static final Set<String> DUNGEON_BEST = Set.of("Necron's Handle", "Implosion", "Shadow Warp", "Wither Shield",
+			"Dark Claymore", "Giant's Sword", "Fifth Master Star", "Necron Dye", "Livid Dye", "Thunderlord VII",
+			"Master Skull - Tier 5");
+	/** Dungeon loot that is still worth a real card. */
+	public static final Set<String> DUNGEON_GREAT = Set.of("First Master Star", "Second Master Star", "Third Master Star",
+			"Fourth Master Star", "Shadow Fury", "Auto Recombobulator", "Recombobulator 3000", "Precursor Eye",
+			"One For All I", "Wither Chestplate", "Wither Helmet", "Wither Leggings", "Wither Boots", "Spirit Wing",
+			"Warped Stone", "Last Breath", "Soul Eater I", "Master Skull - Tier 4");
+
 	/** Well-known drops for the item settings. Anything missing is added once it shows up in chat. */
-	public static final List<String> ITEMS = Stream.concat(DYES.stream().map(Dye::name), Stream.of(
+	public static final List<String> ITEMS = Stream.of(DYES.stream().map(Dye::name), Stream.of(
 			"Antique Remedies", "Baby Yeti", "Beheaded Horror", "Bluetooth Ring", "Cropie", "Crown of Greed",
 			"Daedalus Stick", "Digested Mosquito", "Dwarf Turtle Shelmet", "Enchanted Book",
 			"Ender Dragon", "Exceedingly Rare Ender Artifact Upgrader", "Fermento", "Fly Swatter", "Foul Flesh",
@@ -64,8 +75,9 @@ public final class Catalog {
 			"Plasma", "Pocket Espresso Machine", "Red Claw Egg", "Revenant Catalyst", "Revenant Viscera",
 			"Scatha", "Scythe Blade", "Severed Hand", "Shard of the Shredded", "Shriveled Wasp", "Sinful Dice",
 			"Snake Rune", "Sorrow", "Spirit Rune", "Squash", "Tarantula", "Tarantula Talisman", "Transmission Tuner",
-			"Undead Catalyst", "Volta", "Warden Heart", "Washed-up Souvenir", "Wisp's Ice-Flavored Water"))
-			.sorted().toList();
+			"Undead Catalyst", "Volta", "Warden Heart", "Washed-up Souvenir", "Wisp's Ice-Flavored Water"),
+			DUNGEON_BEST.stream(), DUNGEON_GREAT.stream()).flatMap(s -> s)
+			.distinct().sorted().toList();
 
 	private Catalog() {
 	}

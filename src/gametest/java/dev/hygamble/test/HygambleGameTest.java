@@ -2,6 +2,7 @@ package dev.hygamble.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hygamble.client.CasinoScreen;
+import dev.hygamble.client.DungeonCards;
 import dev.hygamble.client.HygambleClient;
 import dev.hygamble.client.Icons;
 import dev.hygamble.core.Config;
@@ -16,10 +17,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 
 /** Plays through the mod in a real client. The world pretends to be SkyBlock through its sidebar. */
 public class HygambleGameTest implements FabricClientGameTest {
@@ -85,6 +95,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 					.map(e -> Arrays.hashCode(Icons.get(e.label()).pixels())).distinct().count());
 			check(pictures == SlotGame.ENTRIES.size(), "two slot symbols look the same");
 			customDrops(context, world);
+			dungeon(context, world);
 
 			context.getInput().pressKey(InputConstants.KEY_G);
 			context.waitTicks(3);
@@ -153,6 +164,100 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> config().wagered) == 40_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}
+	}
+
+	private static void dungeon(ClientGameTestContext context, TestSingleplayerContext world) {
+		// The first chest of a run always plays, even for nothing.
+		openMenu(world, "Wood Chest", item(Items.PAPER, "Wither Essence x10"), button());
+		context.waitFor(c -> DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+		check(context.computeOnClient(c -> DungeonCards.spin().prize()) == null, "a blank round has a prize");
+		context.waitTicks(30);
+		context.takeScreenshot("13_cards_dealt");
+		context.getInput().setCursorPos(427, 190);
+		context.getInput().pressMouse(0);
+		context.waitTicks(1);
+		check(context.computeOnClient(c -> DungeonCards.spin().isOpen(1) && DungeonCards.spin().left() == 2),
+				"clicking a card did not open just that one");
+		context.waitTicks(12);
+		context.takeScreenshot("13_cards_one_open");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitTicks(1);
+		check(context.computeOnClient(c -> DungeonCards.spin().last()) == -1, "one press opened two cards");
+		context.getInput().pressKey(InputConstants.KEY_SPACE);
+		context.waitFor(c -> DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
+		context.waitTicks(16);
+		context.takeScreenshot("13_cards_blank");
+		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		check(context.computeOnClient(c -> c.player.containerMenu.slots.get(11).hasItem()), "the click reached the chest");
+
+		// A later chest plays only for something great.
+		openMenu(world, "Gold Chest", item(Items.PAPER, "Undead Essence x9"), button());
+		waitForTitle(context, "Gold Chest");
+		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		check(context.computeOnClient(c -> DungeonCards.spin()) == null, "a plain later chest played");
+		for (int visit = 0; visit < 2; visit++) {
+			openMenu(world, "Bedrock", item(Items.STICK, "§6Necron's Handle"), button());
+			waitForTitle(context, "Bedrock");
+			if (visit == 1) {
+				context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+				check(context.computeOnClient(c -> DungeonCards.spin()) == null, "the same chest played twice");
+				break;
+			}
+			context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+			context.waitTicks(20);
+			for (int x : new int[] {550, 427, 300}) {
+				context.getInput().setCursorPos(x, 190);
+				context.getInput().pressMouse(0);
+				context.waitTicks(10);
+			}
+			context.takeScreenshot("14_cards_suspense");
+			context.waitFor(c -> DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
+			context.waitTicks(16);
+			context.takeScreenshot("14_cards_prize");
+			context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		}
+
+		// At Croesus the page of the run plays, and then its chests do not.
+		openMenu(world, "Croesus", item(Items.PAPER, "Run"), ItemStack.EMPTY);
+		waitForTitle(context, "Croesus");
+		ItemStack chest = item(Items.CHEST, "Obsidian");
+		chest.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Contents"),
+				Component.literal("Enchanted Book (One For All I)"), Component.empty(), Component.literal("Cost"))));
+		openMenu(world, "Master Catacombs - Floor VII", chest, ItemStack.EMPTY);
+		context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+		check(context.computeOnClient(c -> DungeonCards.spin().prize().label()).equals("One For All I"), "wrong prize at Croesus");
+		context.getInput().pressKey(InputConstants.KEY_G);
+		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
+		openMenu(world, "Obsidian", item(Items.STICK, "Implosion"), button());
+		waitForTitle(context, "Obsidian");
+		check(!context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "a chest played after its run did");
+		context.runOnClient(c -> c.player.closeContainer());
+		context.waitTicks(5);
+	}
+
+	private static void waitForTitle(ClientGameTestContext context, String title) {
+		context.waitFor(c -> c.gui.screen() != null && c.gui.screen().getTitle().getString().equals(title), TIMEOUT);
+	}
+
+	private static ItemStack item(Item item, String name) {
+		ItemStack stack = new ItemStack(item);
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+		return stack;
+	}
+
+	private static ItemStack button() {
+		return item(Items.CHEST, "Open Reward Chest");
+	}
+
+	private static void openMenu(TestSingleplayerContext world, String title, ItemStack loot, ItemStack button) {
+		world.getServer().runOnServer(server -> {
+			SimpleContainer container = new SimpleContainer(54);
+			container.setItem(11, loot);
+			container.setItem(31, button);
+			server.getPlayerList().getPlayers().getFirst().openMenu(new SimpleMenuProvider(
+					(id, inventory, player) -> ChestMenu.sixRows(id, inventory, container), Component.literal(title)));
+		});
 	}
 
 	private static void customDrops(ClientGameTestContext context, TestSingleplayerContext world) {

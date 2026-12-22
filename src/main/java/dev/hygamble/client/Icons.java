@@ -21,7 +21,12 @@ public final class Icons {
 
 	/** Items whose name does not match a vanilla texture. The first key contained in the name wins. */
 	private static final String[][] KEYWORDS = {
-			{"necron's handle", "stick"}, {"judgement core", "nether_star"}, {"warden heart", "heart_of_the_sea"},
+			{"necron's handle", "stick"}, {"implosion", "tnt"},
+			{"shadow warp", "ender_pearl"}, {"wither shield", "shield"}, {"claymore", "netherite_sword"},
+			{"giant's sword", "iron_sword"}, {"shadow fury", "diamond_sword"}, {"master star", "nether_star"},
+			{"precursor eye", "ender_eye"}, {"spirit wing", "feather"}, {"last breath", "bow"}, {"warped stone", "flint"},
+			{"thunderlord", "enchanted_book"}, {"one for all", "enchanted_book"}, {"soul eater", "enchanted_book"},
+			{"judgement core", "nether_star"}, {"warden heart", "heart_of_the_sea"},
 			{"overflux", "end_crystal"}, {"scythe blade", "diamond_hoe"}, {"mosquito", "spider_eye"},
 			{"shredded", "prismarine_shard"}, {"beheaded", "bone"}, {"null atom", "ender_eye"},
 			{"viscera", "beef"}, {"foul flesh", "rotten_flesh"}, {"catalyst", "ghast_tear"},

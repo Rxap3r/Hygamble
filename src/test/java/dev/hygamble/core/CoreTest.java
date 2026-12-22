@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.regex.Pattern;
 
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -179,6 +180,51 @@ class CoreTest {
 		assertFalse(config.see("Necron's Handle"));
 		assertEquals(List.of("Odd Thing"), config.items("odd th"));
 		assertEquals("Odd Thing", config.items("").getFirst());
+	}
+
+	@Test
+	void recognisesDungeonMenus() {
+		for (String title : List.of("Bedrock", "Wood Chest", "Obsidian Chest")) assertTrue(Dungeon.isChest(title));
+		for (String title : List.of("Paid Chest", "Free Chest Chest", "Large Chest", "Chest")) assertFalse(Dungeon.isChest(title));
+		assertTrue(Dungeon.isRun("Catacombs - Floor VII"));
+		assertTrue(Dungeon.isRun("Master Catacombs - Floor VII"));
+		assertFalse(Dungeon.isRun("Kuudra - Infernal"));
+		assertTrue(Dungeon.isRunList("Croesus") && Dungeon.isRunList("(1/2) Croesus"));
+		assertEquals(List.of(2, 3), Dungeon.contents(List.of("", "Contents", "Necron's Handle", "Wither Essence x40",
+				"", "Cost", "10,000,000 Coins")));
+	}
+
+	@Test
+	void findsTheBestDungeonLoot() {
+		Config config = new Config();
+		List<Dungeon.Loot> loot = Stream.of("Wither Essence x40", "Enchanted Book (One For All I)", "Shiny Necron's Handle")
+				.map(i -> Dungeon.loot(i, 0, config)).toList();
+		assertEquals("Necron's Handle", Dungeon.best(loot).orElseThrow().item());
+		assertEquals("One For All I", loot.get(1).item());
+		assertTrue(Dungeon.best(loot.subList(0, 1)).isEmpty());
+		config.setMode("Necron's Handle", ItemMode.OFF);
+		assertEquals(0, Dungeon.loot("Necron's Handle", 0, config).level());
+		config.setMode("Rejuvenate I", ItemMode.SLOTS);
+		assertEquals(2, Dungeon.loot("Rejuvenate I", 0, config).level());
+	}
+
+	@Test
+	void lastOpenedCardIsTheRealOne() {
+		CardSpin spin = new CardSpin(new Entry("Prize", 0), 1000, 0);
+		assertTrue(spin.open(1, 100));
+		assertFalse(spin.open(1, 150));
+		assertFalse(spin.open(-1, 150));
+		assertTrue(spin.openNext(200));
+		assertEquals(1, spin.turned(0, 1000));
+		assertEquals(-1, spin.last());
+		assertFalse(spin.landed(60_000));
+
+		assertTrue(spin.openNext(61_000));
+		assertFalse(spin.openNext(61_000));
+		assertEquals(2, spin.last());
+		assertEquals(0, spin.turned(2, 61_700));
+		assertEquals(1, spin.turned(2, 62_000));
+		assertTrue(spin.landed(62_000));
 	}
 
 	@Test
