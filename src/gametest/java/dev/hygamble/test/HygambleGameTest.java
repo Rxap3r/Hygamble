@@ -3,9 +3,13 @@ package dev.hygamble.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hygamble.client.CasinoScreen;
 import dev.hygamble.client.HygambleClient;
+import dev.hygamble.client.Icons;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.SlotGame;
+import dev.hygamble.core.Theme;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -41,13 +45,13 @@ public class HygambleGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("/scoreboard players set Coins sb 1");
 			context.waitFor(c -> HygambleClient.active(), TIMEOUT);
 
-			send(world, "§6§lCRAZY RARE DROP! §r§f(Judgement Core) §b(+300% ✯ Magic Find)");
+			send(world, "§6§lINSANE DROP! §r§f(Judgement Core) §b(+300% ✯ Magic Find)");
 			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
-			context.waitTicks(10);
-			context.takeScreenshot("1_reel_spinning");
+			context.waitTicks(15);
+			context.takeScreenshot("1_slots_spinning");
 			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
-			context.waitTicks(2);
-			context.takeScreenshot("2_reel_landed");
+			context.waitTicks(16);
+			context.takeScreenshot("2_slots_landed");
 			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
 			context.waitTicks(20);
 			check(!context.computeOnClient(c -> HygambleClient.hud().busy()), "revealed message spun again");
@@ -56,11 +60,14 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
 			context.waitTicks(3);
 			context.getInput().pressKey(InputConstants.KEY_G);
-			context.waitTicks(3);
+			context.waitTicks(8);
 			check(context.computeOnClient(c -> HygambleClient.hud().revealed()), "G did not skip the spin");
 			context.takeScreenshot("3_dice_skipped");
 			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
 
+			long pictures = context.computeOnClient(c -> SlotGame.ENTRIES.stream()
+					.map(e -> Arrays.hashCode(Icons.get(e.label()).pixels())).distinct().count());
+			check(pictures == SlotGame.ENTRIES.size(), "two slot symbols look the same");
 			customDrops(context, world);
 
 			context.getInput().pressKey(InputConstants.KEY_G);
@@ -68,12 +75,40 @@ public class HygambleGameTest implements FabricClientGameTest {
 			play(context, "Dice", "Roll High Class", "4_casino_dice");
 			play(context, "Dyes", "Roll a dye", "5_casino_dyes");
 			play(context, "Slots", "Spin", "6_casino_slots");
-			context.clickScreenButton("Drops");
+			check(context.computeOnClient(c -> config().history.size()) == 4, "real and custom drops missing from history");
+			shot(context, "Recent", "7_recent");
+			shot(context, "Custom", "8_custom");
+			context.clickScreenButton("Reel");
+			check(context.computeOnClient(c -> config().customDrops.getFirst().slots), "style button did nothing");
+			shot(context, "Settings", "9_settings_fantasy");
+			context.clickScreenButton("Design: Dark Fantasy");
+			check(context.computeOnClient(c -> config().theme) == Theme.NEON, "theme did not change");
 			context.waitTicks(3);
-			context.takeScreenshot("7_collection");
+			context.takeScreenshot("9_settings_neon");
+			play(context, "Slots", "Spin", "10_neon_slots");
+
 			context.clickScreenButton("Settings");
+			context.clickScreenButton("Move spin display");
+			context.waitTicks(30);
+			context.getInput().setCursorPos(400, 200);
+			context.getInput().holdMouse(0);
+			context.getInput().moveCursor(-150, 60);
+			context.waitTicks(2);
+			context.getInput().releaseMouse(0);
+			context.getInput().scroll(-2);
 			context.waitTicks(3);
-			context.takeScreenshot("8_settings");
+			context.takeScreenshot("11_move");
+			check(context.computeOnClient(c -> config().hudX) < 0.45, "dragging did not move the display");
+			check(context.computeOnClient(c -> config().hudScale) < 1, "scrolling did not resize the display");
+			context.clickScreenButton("Reset");
+			context.clickScreenButton("Done");
+			context.setScreen(() -> null);
+
+			send(world, "RARE DROP! Enchanted Diamond (+300% ✯ Magic Find)");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(8);
+			context.takeScreenshot("12_neon_reel");
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
 			context.setScreen(() -> null);
 
 			context.getInput().pressKey(InputConstants.KEY_T);
@@ -83,7 +118,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitForScreen(CasinoScreen.class);
 			context.waitTicks(5);
 			context.waitForScreen(CasinoScreen.class);
-			check(context.computeOnClient(c -> config().wagered) == 30_000, "wrong amount wagered");
+			check(context.computeOnClient(c -> config().wagered) == 40_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}
 	}
@@ -128,6 +163,12 @@ public class HygambleGameTest implements FabricClientGameTest {
 		context.waitFor(c -> System.currentTimeMillis() > end, TIMEOUT);
 		context.waitTicks(2);
 		context.takeScreenshot(screenshot + "_done");
+	}
+
+	private static void shot(ClientGameTestContext context, String tab, String screenshot) {
+		context.clickScreenButton(tab);
+		context.waitTicks(3);
+		context.takeScreenshot(screenshot);
 	}
 
 	private static void send(TestSingleplayerContext world, String text) {

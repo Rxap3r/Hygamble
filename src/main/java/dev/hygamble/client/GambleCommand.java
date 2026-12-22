@@ -7,12 +7,16 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
 import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.DropParser;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -51,6 +55,7 @@ final class GambleCommand {
 				}))
 				.then(literal("test")
 						.then(test("drop", "PRAY TO RNGESUS DROP! (Warden Heart) (+300 ✯ Magic Find)"))
+						.then(test("common", "RARE DROP! Enchanted Diamond (+300 ✯ Magic Find)"))
 						.then(test("pet", "PET DROP! Baby Yeti (+300 ✯ Magic Find)"))
 						.then(test("dye", "WOW! %s found a Necron Dye!"))
 						.then(test("dice", "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤")))
@@ -62,13 +67,10 @@ final class GambleCommand {
 							}
 							return 1;
 						}))
+						.then(style("slots", true))
+						.then(style("reel", false))
 						.then(literal("remove").then(argument("name", StringArgumentType.greedyString())
-								.suggests((c, builder) -> {
-									String typed = builder.getRemainingLowerCase();
-									config().customDrops.stream().map(d -> d.name)
-											.filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed)).forEach(builder::suggest);
-									return builder.buildFuture();
-								})
+								.suggests(GambleCommand::suggestDrops)
 								.executes(c -> {
 									String name = StringArgumentType.getString(c, "name").strip();
 									boolean removed = config().customDrops.removeIf(d -> d.name.equalsIgnoreCase(name));
@@ -76,6 +78,30 @@ final class GambleCommand {
 									return say(c.getSource(), removed ? "Removed " + name : "No custom drop called " + name);
 								})))
 						.then(add)));
+	}
+
+	private static LiteralArgumentBuilder<FabricClientCommandSource> style(String name, boolean slots) {
+		return literal(name).then(argument("name", StringArgumentType.greedyString()).suggests(GambleCommand::suggestDrops)
+				.executes(c -> {
+					String drop = StringArgumentType.getString(c, "name").strip();
+					boolean known = false;
+					for (CustomDrop custom : config().customDrops) {
+						if (!custom.name.equalsIgnoreCase(drop)) continue;
+						custom.slots = slots;
+						known = true;
+					}
+					if (known) HygambleClient.markDirty();
+					return say(c.getSource(), known ? drop + " now uses the " + (slots ? "slot machine" : "reel")
+							: "No custom drop called " + drop);
+				}));
+	}
+
+	private static CompletableFuture<Suggestions> suggestDrops(CommandContext<FabricClientCommandSource> context,
+			SuggestionsBuilder builder) {
+		String typed = builder.getRemainingLowerCase();
+		config().customDrops.stream().map(d -> d.name)
+				.filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed)).forEach(builder::suggest);
+		return builder.buildFuture();
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> test(String name, String template) {

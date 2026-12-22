@@ -77,7 +77,7 @@ public final class DropParser {
 			m = trigger.pattern().matcher(line);
 			if (m.find()) {
 				String item = m.groupCount() > 0 && m.group(1) != null ? m.group(1) : trigger.label();
-				return Optional.of(new DropEvent(DropEvent.Kind.TRIGGER, item, trigger.color(), 0, 0));
+				return Optional.of(new DropEvent(DropEvent.Kind.TRIGGER, item, trigger.color(), trigger.slots() ? 2 : 1, 0));
 			}
 		}
 
@@ -98,6 +98,6 @@ public final class DropParser {
 	}
 
 	/** A user-defined chat pattern. Capture group 1, if present, is the item name. */
-	public record Trigger(Pattern pattern, String label, int color) {
+	public record Trigger(Pattern pattern, String label, int color, boolean slots) {
 	}
 }

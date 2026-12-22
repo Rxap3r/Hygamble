@@ -1,33 +1,26 @@
 package dev.hygamble.core;
 
-import java.util.random.RandomGenerator;
-
+/** A die thrown in from the side. The result is on its front face once it lands. */
 public final class DiceSpin extends Spin {
 	private static final int STEPS = 24;
-	private final int[] faces = new int[STEPS + 1];
+	private final int result;
 
-	public DiceSpin(int result, int duration, RandomGenerator random) {
+	public DiceSpin(int result, int duration) {
 		super(duration);
-		faces[STEPS] = result;
-		// Walk backwards so no two neighbouring faces are equal and every step is visible.
-		for (int i = STEPS - 1; i >= 0; i--) {
-			do {
-				faces[i] = 1 + random.nextInt(6);
-			} while (faces[i] == faces[i + 1]);
-		}
-	}
-
-	public int face(long now) {
-		return faces[step(progress(now))];
+		this.result = result;
 	}
 
 	public int result() {
-		return faces[STEPS];
+		return result;
+	}
+
+	/** Runs from 1 when thrown to 0 at rest. */
+	public double remaining(long now) {
+		return 1 - easeOut(progress(now));
 	}
 
 	@Override
 	protected int step(double progress) {
-		// Decelerate, but only reach the last face when the spin has really landed.
-		return progress >= 1 ? STEPS : Math.min(STEPS - 1, (int) (easeOut(progress) * STEPS));
+		return (int) (easeOut(progress) * STEPS);
 	}
 }

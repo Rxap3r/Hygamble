@@ -51,7 +51,7 @@ class CoreTest {
 
 	@Test
 	void customTriggerUsesCaptureGroup() {
-		var trigger = new DropParser.Trigger(Pattern.compile("^LOOT! (.+)$"), "Loot", 1);
+		var trigger = new DropParser.Trigger(Pattern.compile("^LOOT! (.+)$"), "Loot", 1, false);
 		assertEquals("Shiny Orb", DropParser.parse("LOOT! Shiny Orb", "Steve", List.of(trigger)).orElseThrow().item());
 	}
 
@@ -62,10 +62,16 @@ class CoreTest {
 			ReelSpin reel = new ReelSpin(new Entry("win", 1), Catalog.dyeEntries(), 1000, random);
 			reel.start(0);
 			assertEquals("win", reel.tiles().get((int) reel.position(1000)).label());
-			DiceSpin dice = new DiceSpin(1 + seed % 7, 1000, random);
+			DiceSpin dice = new DiceSpin(1 + seed % 7, 1000);
 			dice.start(0);
-			assertEquals(dice.result(), dice.face(1000));
-			assertNotEquals(dice.result(), dice.face(999));
+			assertEquals(0, dice.remaining(1000));
+			SlotSpin slots = SlotSpin.jackpot(new Entry("win", 1), Catalog.dyeEntries(), 1000, random);
+			slots.start(0);
+			for (int drum = 0; drum < SlotSpin.DRUMS; drum++) {
+				double position = slots.position(drum, 1000);
+				assertEquals(Math.rint(position), position, 1e-9);
+				assertEquals("win", slots.tile(drum, (int) Math.round(position)).label());
+			}
 		}
 	}
 
@@ -97,6 +103,22 @@ class CoreTest {
 	private static void assertFair(String game, double returned) {
 		System.out.printf("%s returns %.4f%n", game, returned);
 		assertTrue(returned > 0.88 && returned < 1, game + " returns " + returned);
+	}
+
+	@Test
+	void showScalesWithRarity() {
+		assertFalse(parse("RARE DROP! Bone").orElseThrow().slots());
+		assertTrue(parse("INSANE DROP! Bone").orElseThrow().slots());
+		assertEquals(0, parse("RARE DROP! Bone").orElseThrow().level());
+		assertEquals(3, parse("PRAY TO RNGESUS DROP! Bone").orElseThrow().level());
+	}
+
+	@Test
+	void historyIsNewestFirstAndCapped() {
+		Config config = new Config();
+		for (int i = 0; i < 100; i++) config.remember(new DropEvent(DropEvent.Kind.DROP, "Item " + i, 0, 0, 0), i);
+		assertEquals("Item 99", config.history.getFirst().name);
+		assertEquals(60, config.history.size());
 	}
 
 	@Test

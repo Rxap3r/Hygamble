@@ -32,6 +32,14 @@ public class Config {
 	public int minDropTier = 0;
 	public int spinMillis = 4500;
 
+	/** Big effects such as particles, coins and flashes. */
+	public boolean effects = true;
+	public Theme theme = Theme.FANTASY;
+	/** Centre of the spin display, as a fraction of the screen. */
+	public double hudX = 0.5;
+	public double hudY = 0.32;
+	public double hudScale = 1;
+
 	public long coins = STARTING_COINS;
 	public long wagered;
 	public long won;
@@ -45,7 +53,28 @@ public class Config {
 			new CustomDrop("Handle of Nothing", CustomDrop.Source.DUNGEON, 50, 0xFF5555)));
 	public List<ChatTrigger> chatTriggers = new ArrayList<>();
 
+	/** Newest first. */
+	public List<Drop> history = new ArrayList<>();
+	private static final int MAX_HISTORY = 60;
+
+	public static class Drop {
+		public String name = "";
+		public int color;
+		/** Milliseconds since 1970. */
+		public long time;
+	}
+
+	public void remember(DropEvent event, long time) {
+		Drop drop = new Drop();
+		drop.name = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() : event.item();
+		drop.color = event.color();
+		drop.time = time;
+		history.addFirst(drop);
+		while (history.size() > MAX_HISTORY) history.removeLast();
+	}
+
 	public static class ChatTrigger {
+		public boolean slots;
 		public String regex = "";
 		public String label = "Custom Drop";
 		public int color = 0xFF55FF;
@@ -81,6 +110,12 @@ public class Config {
 		coins = Math.max(0, coins);
 		if (customDrops == null) customDrops = new ArrayList<>();
 		if (chatTriggers == null) chatTriggers = new ArrayList<>();
+		if (history == null) history = new ArrayList<>();
+		history.removeIf(d -> d == null || d.name == null);
+		if (theme == null) theme = Theme.FANTASY;
+		hudX = Math.clamp(hudX, 0, 1);
+		hudY = Math.clamp(hudY, 0, 1);
+		hudScale = Math.clamp(hudScale, 0.5, 2);
 		// Gson leaves unknown enum values and explicit nulls as null.
 		customDrops.removeIf(d -> d == null || d.name == null || d.name.isBlank() || d.source == null);
 		chatTriggers.removeIf(t -> t == null || t.regex == null || t.regex.isBlank());
@@ -93,7 +128,7 @@ public class Config {
 			for (ChatTrigger t : chatTriggers) {
 				try {
 					compiled.add(new DropParser.Trigger(Pattern.compile(t.regex),
-							t.label == null ? "Custom Drop" : t.label, t.color));
+							t.label == null ? "Custom Drop" : t.label, t.color, t.slots));
 				} catch (PatternSyntaxException e) {
 					System.err.println("[Hygamble] Ignoring invalid chat trigger: " + e.getMessage());
 				}

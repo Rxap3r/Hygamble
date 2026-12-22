@@ -82,8 +82,6 @@ public final class HygambleClient implements ClientModInitializer {
 
 		// When too many are waiting the message simply shows up as usual.
 		if (!HUD.enqueue(event.get(), message)) return true;
-		config.realSpins++;
-		markDirty();
 		return false;
 	}
 
@@ -112,7 +110,14 @@ public final class HygambleClient implements ClientModInitializer {
 				.append(Component.literal("CUSTOM DROP! ").withColor(0xFF55FF))
 				.append(Component.literal(drop.name).withColor(drop.color))
 				.append(Component.literal(" (1 in " + drop.oneIn + ", found " + drop.found + ")").withColor(0xAAAAAA));
-		if (!HUD.enqueue(new DropEvent(DropEvent.Kind.TRIGGER, drop.name, drop.color, 0, 0), message)) show(message);
+		if (!HUD.enqueue(drop.event(), message)) show(message);
+	}
+
+	/** Called when a real drop is shown, not before, so the recent drops page cannot spoil a running spin. */
+	static void remember(DropEvent event) {
+		config.realSpins++;
+		config.remember(event, System.currentTimeMillis());
+		markDirty();
 	}
 
 	/** Prints a message locally. Nothing is ever sent to the server. */
@@ -135,6 +140,7 @@ public final class HygambleClient implements ClientModInitializer {
 	}
 
 	public static void openCasino() {
+		Icons.clear();
 		Minecraft.getInstance().gui.setScreen(new CasinoScreen());
 	}
 

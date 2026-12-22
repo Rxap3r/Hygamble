@@ -12,6 +12,8 @@ public class CustomDrop {
 	public Source source = Source.ANY;
 	public int oneIn = 1000;
 	public int color = 0xFF55FF;
+	/** Slot machine instead of the quick reel. */
+	public boolean slots;
 	public int found;
 
 	public CustomDrop() {
@@ -22,6 +24,10 @@ public class CustomDrop {
 		this.source = source;
 		this.oneIn = oneIn;
 		this.color = color;
+	}
+
+	public DropEvent event() {
+		return new DropEvent(DropEvent.Kind.TRIGGER, name, color, slots ? 2 : 1, 0);
 	}
 
 	public boolean roll(Source from, RandomGenerator random) {

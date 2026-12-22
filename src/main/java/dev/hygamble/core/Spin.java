@@ -1,7 +1,7 @@
 package dev.hygamble.core;
 
 /** A running animation whose outcome is fixed before it starts. Times are milliseconds. */
-public abstract sealed class Spin permits ReelSpin, DiceSpin {
+public abstract sealed class Spin permits ReelSpin, DiceSpin, SlotSpin {
 	private final int duration;
 	private long start = -1;
 	private int lastStep;
@@ -21,6 +21,11 @@ public abstract sealed class Spin permits ReelSpin, DiceSpin {
 	/** 0 at the start, 1 once landed. */
 	public final double progress(long now) {
 		return started() ? Math.clamp((now - start) / (double) duration, 0, 1) : 0;
+	}
+
+	/** Milliseconds since the start. */
+	public final long elapsed(long now) {
+		return started() ? now - start : 0;
 	}
 
 	public final boolean landed(long now) {

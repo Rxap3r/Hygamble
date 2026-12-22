@@ -9,8 +9,8 @@ public final class SlotGame {
 
 	public static final List<Symbol> SYMBOLS = List.of(
 			new Symbol(new Entry("Rotten Flesh", 0xAAAAAA), 8, 3),
-			new Symbol(new Entry("Ench. Diamond", 0x55FFFF), 6, 7),
-			new Symbol(new Entry("Recomb", 0xFFAA00), 4, 15),
+			new Symbol(new Entry("Enchanted Diamond", 0x55FFFF), 6, 7),
+			new Symbol(new Entry("Recombobulator", 0xFFAA00), 4, 15),
 			new Symbol(new Entry("Judgement Core", 0xFF55FF), 2, 60),
 			new Symbol(new Entry("Necron's Handle", 0xFF5555), 1, 300));
 	public static final List<Entry> ENTRIES = SYMBOLS.stream().map(Symbol::entry).toList();
