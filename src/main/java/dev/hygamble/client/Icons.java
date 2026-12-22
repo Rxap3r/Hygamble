@@ -6,15 +6,15 @@ import dev.hygamble.pixel.Color;
 import dev.hygamble.pixel.Sprite;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
-/** Finds a picture for a SkyBlock item by name, using the textures of the active resource packs. */
+/** Finds a picture for a SkyBlock item by name, using the textures of the active resource packs. Safe from any thread. */
 public final class Icons {
 	private static final String FALLBACK = "nether_star";
 
@@ -36,7 +36,7 @@ public final class Icons {
 			{"fragment", "prismarine_shard"}, {"shard", "echo_shard"}, {"scroll", "paper"}, {"egg", "egg"},
 			{"gem", "emerald"}, {"crystal", "amethyst_shard"}, {"ring", "gold_nugget"}, {"feather", "feather"}};
 
-	private static final Map<String, Sprite> CACHE = new HashMap<>();
+	private static final Map<String, Sprite> CACHE = new ConcurrentHashMap<>();
 
 	private Icons() {
 	}

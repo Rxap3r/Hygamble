@@ -3,7 +3,8 @@ package dev.hygamble.core;
 /** A running animation whose outcome is fixed before it starts. Times are milliseconds. */
 public abstract sealed class Spin permits ReelSpin, DiceSpin, SlotSpin {
 	private final int duration;
-	private long start = -1;
+	/** Volatile because scenes are drawn on another thread. */
+	private volatile long start = -1;
 	private int lastStep;
 
 	protected Spin(int duration) {
