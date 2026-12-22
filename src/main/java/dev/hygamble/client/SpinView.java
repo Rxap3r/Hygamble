@@ -17,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Draws spins into a small texture and puts it on screen. The drawing happens on a background thread, so that it
@@ -32,8 +33,16 @@ final class SpinView {
 	});
 
 	private final Identifier id;
+	/** Longest average time per picture that still looks smooth. */
+	private static final double SLOW_MILLIS = 20;
+
+	private int detail;
+	/** Running average, written by the worker. */
+	private volatile double drawMillis;
+	/** Colours of the finished picture in the byte order of textures. */
+	private int[] finished;
 	/** Only touched by the worker while a picture is pending, and by the game otherwise. */
-	private final Raster raster = Scenes.canvas();
+	private Raster raster;
 	private DynamicTexture texture;
 	private Future<?> pending;
 	private Spin pendingSpin;
@@ -41,7 +50,28 @@ final class SpinView {
 	private long requestedAt;
 
 	SpinView(String name) {
+		this(name, 1);
+	}
+
+	/** @param detail dots per pixel of the scene */
+	SpinView(String name, int detail) {
+		this.detail = detail;
 		id = Identifier.fromNamespaceAndPath(HygambleClient.ID, "spin/" + name);
+	}
+
+	/** Whether this computer struggles with the current detail. */
+	boolean slow() {
+		return drawMillis > SLOW_MILLIS;
+	}
+
+	/** Changes the number of dots per pixel, at the latest once the picture in progress is done. */
+	void detail(int wanted) {
+		if (wanted == detail || pending != null) return;
+		detail = wanted;
+		// Registering the next texture closes this one.
+		texture = null;
+		shown = null;
+		drawMillis = 0;
 	}
 
 	/**
@@ -51,7 +81,9 @@ final class SpinView {
 	 */
 	void extract(GuiGraphicsExtractor graphics, Spin spin, int level, int color, Caption caption, double exit, long now) {
 		if (texture == null) {
-			texture = new DynamicTexture(() -> id.toString(), new NativeImage(Scenes.WIDTH, Scenes.HEIGHT, true));
+			raster = Scenes.canvas(detail);
+			finished = new int[raster.pixels.length];
+			texture = new DynamicTexture(() -> id.toString(), new NativeImage(raster.width, raster.height, true));
 			Minecraft.getInstance().getTextureManager().register(id, texture);
 		}
 
@@ -61,8 +93,15 @@ final class SpinView {
 			int shownLevel = HygambleClient.config().effects ? level : Math.min(level, 1);
 			pendingSpin = spin;
 			requestedAt = now;
-			pending = WORKER.submit(() ->
-					Scenes.draw(raster, spin, theme, entry -> Icons.get(entry.label()), shownLevel, color, caption, exit, now));
+			pending = WORKER.submit(() -> {
+				long began = System.nanoTime();
+				Scenes.draw(raster, spin, theme, entry -> Icons.get(entry.label()), shownLevel, color, caption, exit, now);
+				for (int i = 0; i < finished.length; i++) {
+					int argb = raster.pixels[i];
+					finished[i] = argb & 0xFF00FF00 | argb >> 16 & 0xFF | (argb & 0xFF) << 16;
+				}
+				drawMillis += ((System.nanoTime() - began) / 1e6 - drawMillis) * 0.1;
+			});
 		}
 
 		// Until the first picture of a new spin is ready, the texture still holds the previous one.
@@ -82,10 +121,7 @@ final class SpinView {
 	private void upload() {
 		try {
 			pending.get();
-			NativeImage image = texture.getPixels();
-			for (int y = 0; y < Scenes.HEIGHT; y++) {
-				for (int x = 0; x < Scenes.WIDTH; x++) image.setPixel(x, y, raster.pixels[y * Scenes.WIDTH + x]);
-			}
+			MemoryUtil.memIntBuffer(texture.getPixels().getPointer(), finished.length).put(finished);
 			texture.upload();
 			shown = pendingSpin;
 		} catch (ExecutionException e) {

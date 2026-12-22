@@ -34,8 +34,9 @@ public final class Scenes {
 	private Scenes() {
 	}
 
-	public static Raster canvas() {
-		return new Raster(WIDTH, HEIGHT, CX, CY);
+	/** @param detail see {@link Raster#detail} */
+	public static Raster canvas(int detail) {
+		return new Raster(WIDTH, HEIGHT, CX, CY, detail);
 	}
 
 	/**
@@ -387,13 +388,13 @@ public final class Scenes {
 		double left = -CARD_WIDTH / 2.0;
 		double top = -CARD_HEIGHT / 2.0;
 		int edge = Color.scale(prize == null ? theme.trim : Color.mix(color, 0xFFFFFF, 0.15), dim);
-		r.box(t, left, top, -1.5, CARD_WIDTH, CARD_HEIGHT, 3, 2, Color.scale(theme.trim, dim * 0.8));
-
 		double[] corner = {left, top, 1.6};
 		double[] right = {CARD_WIDTH, 0, 0};
 		double[] down = {0, CARD_HEIGHT, 0};
 		int inside = Color.scale(prize == null ? 0x34303C : Color.mix(theme.panel, color, 0.3), dim);
-		r.face(t, corner, right, down, columns, rows, (i, j) -> {
+		// Only the side that can be seen, plus a margin for the slant of the view.
+		double facing = t.apply(2, 0, 0, 1, 0);
+		if (facing > -0.3) r.face(t, corner, right, down, columns, rows, (i, j) -> {
 			int rim = Math.min(Math.min(i, columns - 1 - i), Math.min(j, rows - 1 - j));
 			if (rim == 0) return Color.opaque(prize == null ? Color.scale(0x6A6476, dim) : edge);
 			if (prize == null) {
@@ -410,7 +411,7 @@ public final class Scenes {
 		// The back carries a diamond pattern around a glowing question mark.
 		Transform back = t.rotY(Math.PI);
 		double pulse = 0.75 + 0.25 * Math.sin(time * 4);
-		r.face(back, corner, right, down, columns, rows, (i, j) -> {
+		if (facing < 0.3) r.face(back, corner, right, down, columns, rows, (i, j) -> {
 			int rim = Math.min(Math.min(i, columns - 1 - i), Math.min(j, rows - 1 - j));
 			if (rim == 0 || rim == 2) return Color.opaque(Color.scale(theme.trim, dim));
 			int body = theme == Theme.NEON ? theme.body : theme.bodyDark;
@@ -420,13 +421,15 @@ public final class Scenes {
 			return Color.opaque(Color.scale(body, dim * (d < 11 ? 0.6 : (i + j) % 4 == 0 || (i - j) % 4 == 0 ? 1.35 : 0.95)));
 		}, true);
 		String[] mark = {"01110", "11011", "00011", "00110", "00100", "00000", "00100"};
-		for (int j = 0; j < mark.length; j++) {
+		for (int j = 0; j < mark.length && facing < 0.3; j++) {
 			for (int i = 0; i < 5; i++) {
 				if (mark[j].charAt(i) == '1') {
 					r.glowBox(back, -5 + i * 2, -7 + j * 2, 1.6, 2, 2, 1.4, Color.scale(theme.text, dim * pulse));
 				}
 			}
 		}
+
+		r.box(t, left, top, -1.5, CARD_WIDTH, CARD_HEIGHT, 3, 2, Color.scale(theme.trim, dim * 0.8));
 
 		if (prize != null) {
 			double out = won < 0 ? 0 : overshoot(Math.min(1, won / 0.5));

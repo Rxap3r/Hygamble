@@ -228,6 +228,19 @@ class CoreTest {
 	}
 
 	@Test
+	void smallDisplayHasItsOwnPlace() {
+		Config config = new Config();
+		config.small = true;
+		config.place(0.2, 0.3, 0.6);
+		assertEquals(0.2, config.spinX());
+		config.small = false;
+		assertEquals(0.5, config.spinX());
+		config.small = true;
+		config.resetPlace();
+		assertEquals(0.4, config.spinScale());
+	}
+
+	@Test
 	void settlesBets() {
 		Config config = new Config();
 		config.coins = 100;

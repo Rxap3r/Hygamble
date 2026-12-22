@@ -44,9 +44,45 @@ public class Config {
 	public boolean focus = true;
 	public Theme theme = Theme.FANTASY;
 	/** Centre of the spin display, as a fraction of the screen. */
+	public static final double MIN_SCALE = 0.25;
 	public double hudX = 0.5;
 	public double hudY = 0.32;
 	public double hudScale = 1;
+	/** Show spins small in a corner, with the rest of the screen left alone. Has its own place and size. */
+	public boolean small = false;
+	public double smallX = 1;
+	public double smallY = 1;
+	public double smallScale = 0.4;
+
+	public double spinX() {
+		return small ? smallX : hudX;
+	}
+
+	public double spinY() {
+		return small ? smallY : hudY;
+	}
+
+	public double spinScale() {
+		return small ? smallScale : hudScale;
+	}
+
+	public void place(double x, double y, double scale) {
+		if (small) {
+			smallX = x;
+			smallY = y;
+			smallScale = scale;
+		} else {
+			hudX = x;
+			hudY = y;
+			hudScale = scale;
+		}
+	}
+
+	public void resetPlace() {
+		Config defaults = new Config();
+		defaults.small = small;
+		place(defaults.spinX(), defaults.spinY(), defaults.spinScale());
+	}
 
 	public long coins = STARTING_COINS;
 	public long wagered;
@@ -168,7 +204,10 @@ public class Config {
 		if (theme == null) theme = Theme.FANTASY;
 		hudX = Math.clamp(hudX, 0, 1);
 		hudY = Math.clamp(hudY, 0, 1);
-		hudScale = Math.clamp(hudScale, 0.5, 2);
+		hudScale = Math.clamp(hudScale, MIN_SCALE, 2);
+		smallX = Math.clamp(smallX, 0, 1);
+		smallY = Math.clamp(smallY, 0, 1);
+		smallScale = Math.clamp(smallScale, MIN_SCALE, 2);
 		// Gson leaves unknown enum values and explicit nulls as null.
 		customDrops.removeIf(d -> d == null || d.name == null || d.name.isBlank() || d.source == null);
 		chatTriggers.removeIf(t -> t == null || t.regex == null || t.regex.isBlank());

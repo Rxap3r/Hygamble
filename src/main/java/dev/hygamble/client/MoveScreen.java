@@ -32,10 +32,7 @@ final class MoveScreen extends Screen {
 	@Override
 	protected void init() {
 		addRenderableWidget(new ThemedButton(width / 2 - 82, height - 26, 80, "Reset", false, b -> {
-			Config defaults = new Config();
-			config.hudX = defaults.hudX;
-			config.hudY = defaults.hudY;
-			config.hudScale = defaults.hudScale;
+			config.resetPlace();
 			HygambleClient.markDirty();
 		}));
 		addRenderableWidget(new ThemedButton(width / 2 + 2, height - 26, 80, "Done", false, b -> onClose()));
@@ -59,7 +56,7 @@ final class MoveScreen extends Screen {
 		graphics.pose().popMatrix();
 
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
-		graphics.centeredText(font, String.format("Drag to move, scroll to resize (%.0f%%)", config.hudScale * 100),
+		graphics.centeredText(font, String.format("Drag to move, scroll to resize (%.0f%%)", SpinHud.scale(width, height) * 100),
 				width / 2, height - 38, 0xFFFFFFFF);
 	}
 
@@ -69,8 +66,8 @@ final class MoveScreen extends Screen {
 		double marginX = Math.min(0.5, Scenes.WIDTH * scale / 2 / width);
 		double marginY = Math.min(0.5, Scenes.HEIGHT * scale / 2 / height);
 		// Keep the stored position inside the screen, so dragging back reacts at once.
-		config.hudX = Math.clamp(Math.clamp(config.hudX, marginX, 1 - marginX) + dx / width, marginX, 1 - marginX);
-		config.hudY = Math.clamp(Math.clamp(config.hudY, marginY, 1 - marginY) + dy / height, marginY, 1 - marginY);
+		config.place(Math.clamp(Math.clamp(config.spinX(), marginX, 1 - marginX) + dx / width, marginX, 1 - marginX),
+				Math.clamp(Math.clamp(config.spinY(), marginY, 1 - marginY) + dy / height, marginY, 1 - marginY), config.spinScale());
 		HygambleClient.markDirty();
 		return true;
 	}
@@ -79,7 +76,8 @@ final class MoveScreen extends Screen {
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
 		// One step is one real pixel per scene pixel, see SpinHud.scale.
 		double step = 1.0 / Math.max(1, (int) minecraft.getWindow().getGuiScale());
-		config.hudScale = Math.clamp(SpinHud.scale(width, height) + Math.signum(vertical) * step, 0.5, 2);
+		config.place(config.spinX(), config.spinY(),
+				Math.clamp(SpinHud.scale(width, height) + Math.signum(vertical) * step, Config.MIN_SCALE, 2));
 		HygambleClient.markDirty();
 		return true;
 	}

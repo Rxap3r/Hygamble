@@ -142,6 +142,29 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.clickScreenButton("Done");
 			context.setScreen(() -> null);
 
+			// The small display leaves the screen alone but still keeps the secret.
+			context.runOnClient(c -> HygambleClient.openCasino());
+			context.clickScreenButton("Settings");
+			context.clickScreenButton("Spins: Hide the rest");
+			context.clickScreenButton("Spins: Keep the HUD");
+			check(context.computeOnClient(c -> config().small), "the small display did not turn on");
+			context.setScreen(() -> null);
+			int known = context.computeOnClient(c -> config().history.size());
+			send(world, "INSANE DROP! (Judgement Core) (+300% ✯ Magic Find)");
+			context.waitFor(c -> HygambleClient.hud().busy(), TIMEOUT);
+			context.waitTicks(15);
+			check(context.computeOnClient(c -> !HygambleClient.focused() && HygambleClient.muting()
+					&& config().history.size() == known), "the small display hides the HUD or gives the drop away");
+			context.takeScreenshot("15_small_spinning");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(16);
+			context.takeScreenshot("15_small_landed");
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
+			context.runOnClient(c -> {
+				config().small = false;
+				config().focus = true;
+			});
+
 			// Low health brings the HUD back in the middle of a spin.
 			world.getServer().runCommand("/damage @p 14");
 			context.waitFor(c -> c.player.getHealth() < 8, TIMEOUT);

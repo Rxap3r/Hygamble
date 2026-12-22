@@ -149,7 +149,7 @@ public final class HygambleClient implements ClientModInitializer {
 
 	/** Whether only the spin should be on screen right now. */
 	public static boolean focused() {
-		return config.focus && HUD.busy() && !inDanger;
+		return config.focus && !config.small && HUD.busy() && !inDanger;
 	}
 
 	private static void watchHealth(LocalPlayer player) {
@@ -160,7 +160,7 @@ public final class HygambleClient implements ClientModInitializer {
 
 	/** Whether reward jingles from the server should stay quiet. */
 	public static boolean muting() {
-		return config.focus && HUD.secret();
+		return (config.focus || config.small) && HUD.secret();
 	}
 
 	public static SpinHud hud() {

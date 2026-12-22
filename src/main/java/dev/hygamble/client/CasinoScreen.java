@@ -127,7 +127,12 @@ public final class CasinoScreen extends Screen {
 		toggle(slot, "Custom drops", () -> config.customDropsEnabled, v -> config.customDropsEnabled = v);
 		setting(slot, () -> "Dungeon cards: " + config.dungeon.title, () -> config.dungeon = config.dungeon.next());
 		toggle(slot, "Sounds", () -> config.sounds, v -> config.sounds = v);
-		toggle(slot, "Hide HUD in spins", () -> config.focus, v -> config.focus = v);
+		setting(slot, () -> "Spins: " + (config.small ? "Small" : config.focus ? "Hide the rest" : "Keep the HUD"), () -> {
+			// Hide the rest, keep the HUD, small, and round again.
+			boolean next = !config.small && !config.focus;
+			config.focus = config.small;
+			config.small = next;
+		});
 		toggle(slot, "Only on SkyBlock", () -> config.onlyOnSkyblock, v -> config.onlyOnSkyblock = v);
 	}
 

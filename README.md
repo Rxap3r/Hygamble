@@ -7,6 +7,7 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Two designs.** Dark Fantasy and Neon Vegas, switchable in the settings, with a spin display you can move and resize.
 - **Settings per item.** Every known item can be Auto, Off, Reel or Slots. New items are learned from chat.
 - **Dungeon cards.** Once per run, three face-down cards cover the reward chest or the run's page at Croesus before the loot can be seen. Open them one by one by clicking or with Enter. The first two are blanks; the last one holds the great item, if the chest has one.
+- **Big or small.** Spins can take over the screen, play over the HUD, or run small in a corner while you keep playing. The drop stays secret until the spin lands either way.
 - **Focus mode.** While a spin runs, the rest of the HUD is hidden and reward jingles are muted, so nothing spoils the result. The HUD comes back when your health is low.
 - **Recent drops.** A page with your latest real drops.
 - **Custom drops.** Made-up items with your own odds, rolled on kills, blocks, fishing, slayers or dungeons. They exist only in this mod.

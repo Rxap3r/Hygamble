@@ -1,6 +1,8 @@
 package dev.hygamble.pixel;
 
 import java.util.Arrays;
+import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 
 /**
  * A tiny software renderer. Shapes are flat faces split into square cells, seen through a
@@ -19,10 +21,15 @@ public final class Raster {
 	/** Distance from the camera to the origin. Smaller means stronger perspective. */
 	private static final double CAMERA = 330;
 
+	private static final int BLOOM_RADIUS = 4;
+
 	private enum Mode { LIT, GLOWING, FLOOR }
 
+	/** Size in dots, which is the size of the scene times the detail. */
 	public final int width;
 	public final int height;
+	/** Dots per pixel of the scene. More dots make movement and slanted edges smoother; cells keep their size. */
+	public final int detail;
 	public final int[] pixels;
 	private final float[] depth;
 	/** Light given off per pixel, 0xRRGGBB, or 0. */
@@ -30,11 +37,12 @@ public final class Raster {
 	private final double centerX;
 	private final double centerY;
 
-	public Raster(int width, int height, double centerX, double centerY) {
-		this.width = width;
-		this.height = height;
-		this.centerX = centerX;
-		this.centerY = centerY;
+	public Raster(int sceneWidth, int sceneHeight, double centerX, double centerY, int detail) {
+		this.detail = detail;
+		width = sceneWidth * detail;
+		height = sceneHeight * detail;
+		this.centerX = centerX * detail;
+		this.centerY = centerY * detail;
 		pixels = new int[width * height];
 		depth = new float[width * height];
 		glow = new int[width * height];
@@ -79,8 +87,8 @@ public final class Raster {
 			int b = corner >> 1;
 			double distance = CAMERA - (oz + a * uz + b * vz);
 			if (distance < 10) return;
-			double px = centerX + (ox + a * ux + b * vx) * CAMERA / distance;
-			double py = centerY + (oy + a * uy + b * vy) * CAMERA / distance;
+			double px = centerX + (ox + a * ux + b * vx) * CAMERA * detail / distance;
+			double py = centerY + (oy + a * uy + b * vy) * CAMERA * detail / distance;
 			left = Math.min(left, px);
 			right = Math.max(right, px);
 			top = Math.min(top, py);
@@ -117,10 +125,18 @@ public final class Raster {
 			shade = 0.54 + Math.round(Math.max(0, light) * 8) / 8.0 * 0.62;
 		}
 
-		for (int y = minY; y <= maxY; y++) {
+		double brightness = shade;
+		// Each cell covers many dots, so look its colour up only once.
+		int[] colors = null;
+		if (detail > 1 && columns * rows < (maxX - minX + 1) * (maxY - minY + 1)) {
+			colors = new int[columns * rows];
+			for (int j = 0; j < rows; j++) for (int i = 0; i < columns; i++) colors[j * columns + i] = cells.at(i, j);
+		}
+		int[] known = colors;
+		rows(minY, maxY + 1, y -> {
+			double dy = (y + 0.5 - centerY) / detail;
 			for (int x = minX; x <= maxX; x++) {
-				double dx = x + 0.5 - centerX;
-				double dy = y + 0.5 - centerY;
+				double dx = (x + 0.5 - centerX) / detail;
 				double det = dx * nx + dy * ny - CAMERA * nz;
 				if (Math.abs(det) < 1e-9) continue;
 				double a = (dx * ax + dy * ay - CAMERA * az) / det;
@@ -129,14 +145,15 @@ public final class Raster {
 				if (b < 0 || b >= 1) continue;
 
 				int i = y * width + x;
+				float z = (float) (CAMERA - CAMERA * plane / det);
+				if (mode == Mode.FLOOR ? pixels[i] != 0 : z <= depth[i]) continue;
+				int column = (int) (a * columns);
+				int line = (int) (b * rows);
+				int color = known != null ? known[line * columns + column] : cells.at(column, line);
 				if (mode == Mode.FLOOR) {
-					if (pixels[i] == 0) pixels[i] = cells.at((int) (a * columns), (int) (b * rows));
+					pixels[i] = color;
 					continue;
 				}
-
-				float z = (float) (CAMERA - CAMERA * plane / det);
-				if (z <= depth[i]) continue;
-				int color = cells.at((int) (a * columns), (int) (b * rows));
 				int alpha = color >>> 24;
 				if (alpha == 0) continue;
 				if (alpha < 255) {
@@ -144,10 +161,10 @@ public final class Raster {
 					continue;
 				}
 				depth[i] = z;
-				pixels[i] = Color.scale(color, shade);
+				pixels[i] = Color.scale(color, brightness);
 				glow[i] = mode == Mode.GLOWING ? color & 0xFFFFFF : 0;
 			}
-		}
+		});
 	}
 
 	/** A box built from cells of the given size, with a little colour variation from cell to cell. */
@@ -208,63 +225,86 @@ public final class Raster {
 		}
 	}
 
+	/** Runs through rows, shared between processor cores when there are many dots. Rows must not affect each other. */
+	private void rows(int from, int to, IntConsumer row) {
+		IntStream all = IntStream.range(from, to);
+		(detail > 1 && to - from > 60 ? all.parallel() : all).forEach(row);
+	}
+
 	/** Lets nearer shapes cast shadows on what lies behind them, by walking towards the light on screen. */
 	public void castShadows() {
 		int[] copy = pixels.clone();
-		for (int y = 0; y < height; y++) {
+		rows(0, height, y -> {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				if (copy[i] == 0 || glow[i] != 0) continue;
 				double shadow = 0;
-				for (int step = 1; step <= 9; step++) {
+				for (int step = detail > 2 ? 2 : 1; step <= 9 * detail; step += detail > 2 ? 2 : 1) {
 					int sx = x - (step * 3 + 2) / 5;
 					int sy = y - step;
 					if (sx < 0 || sy < 0) break;
 					float above = depth[sy * width + sx] - depth[i];
 					// Has to rise above the light ray, but not float far in front.
-					if (above > step * 1.1 + 1.2 && above < 34) {
-						shadow = step < 6 ? 0.42 : 0.24;
+					if (above > step * 1.1 / detail + 1.2 && above < 34) {
+						shadow = step < 6 * detail ? 0.42 : 0.24;
 						break;
 					}
 				}
 				if (shadow > 0) pixels[i] = Color.scale(copy[i], 1 - shadow);
 			}
-		}
+		});
 	}
 
 	/** Spreads the light of glowing cells over their surroundings. */
 	public void bloom(double strength) {
-		int radius = 4;
-		float[][] light = new float[3][width * height];
+		// Light is soft, so it is worked out per pixel of the scene and smoothed over the dots in between.
+		int w = width / detail;
+		int h = height / detail;
+		float[][] light = new float[3][w * h];
 		boolean any = false;
 		for (int i = 0; i < glow.length; i++) {
 			if (glow[i] == 0) continue;
 			any = true;
-			for (int c = 0; c < 3; c++) light[c][i] = glow[i] >> 16 - c * 8 & 255;
+			int cell = i / width / detail * w + i % width / detail;
+			for (int c = 0; c < 3; c++) light[c][cell] += (float) (glow[i] >> 16 - c * 8 & 255) / (detail * detail);
 		}
 		if (!any) return;
 		for (float[] channel : light) {
 			for (int pass = 0; pass < 2; pass++) {
-				blur(channel, height, width, 1, width, radius);
-				blur(channel, width, height, width, 1, radius);
+				blur(channel, h, w, 1, w, BLOOM_RADIUS);
+				blur(channel, w, h, w, 1, BLOOM_RADIUS);
 			}
 		}
-		for (int i = 0; i < pixels.length; i++) {
-			double red = light[0][i] * strength;
-			double green = light[1][i] * strength;
-			double blue = light[2][i] * strength;
-			double peak = Math.max(red, Math.max(green, blue));
-			if (peak < 6) continue;
-			if (pixels[i] != 0) {
-				if (glow[i] != 0) continue;
-				int p = pixels[i];
-				pixels[i] = Color.rgb((p >> 16 & 255) + red, (p >> 8 & 255) + green, (p & 255) + blue);
-			} else {
-				int alpha = (int) Math.min(170, peak);
-				double full = 255 / peak;
-				pixels[i] = Color.rgb(red * full, green * full, blue * full) & 0xFFFFFF | alpha << 24;
+		rows(0, height, y -> {
+			double sy = Math.clamp((y + 0.5) / detail - 0.5, 0, h - 1);
+			int top = Math.min((int) sy, h - 2);
+			for (int x = 0; x < width; x++) {
+				double sx = Math.clamp((x + 0.5) / detail - 0.5, 0, w - 1);
+				int left = Math.min((int) sx, w - 2);
+				int cell = top * w + left;
+				if (light[0][cell] + light[1][cell] + light[2][cell] + light[0][cell + w + 1] + light[1][cell + w + 1]
+						+ light[2][cell + w + 1] == 0) continue;
+				double red = between(light[0], cell, w, sx - left, sy - top) * strength;
+				double green = between(light[1], cell, w, sx - left, sy - top) * strength;
+				double blue = between(light[2], cell, w, sx - left, sy - top) * strength;
+				double peak = Math.max(red, Math.max(green, blue));
+				if (peak < 6) continue;
+				int i = y * width + x;
+				if (pixels[i] != 0) {
+					if (glow[i] != 0) continue;
+					int p = pixels[i];
+					pixels[i] = Color.rgb((p >> 16 & 255) + red, (p >> 8 & 255) + green, (p & 255) + blue);
+				} else {
+					int alpha = (int) Math.min(170, peak);
+					double full = 255 / peak;
+					pixels[i] = Color.rgb(red * full, green * full, blue * full) & 0xFFFFFF | alpha << 24;
+				}
 			}
-		}
+		});
+	}
+
+	private static double between(float[] data, int i, int row, double x, double y) {
+		return (data[i] * (1 - x) + data[i + 1] * x) * (1 - y) + (data[i + row] * (1 - x) + data[i + row + 1] * x) * y;
 	}
 
 	/** Running-average blur along lines of the image. */
@@ -283,10 +323,14 @@ public final class Raster {
 		}
 	}
 
-	/** Dark one-pixel outline around everything drawn so far. */
+	/** Dark thin outline around everything drawn so far. */
 	public void outline(int color) {
+		for (int i = 0; i < Math.max(1, detail / 2); i++) outlineOnce(color);
+	}
+
+	private void outlineOnce(int color) {
 		int[] copy = pixels.clone();
-		for (int y = 0; y < height; y++) {
+		rows(0, height, y -> {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				if (copy[i] != 0) continue;
@@ -295,41 +339,43 @@ public final class Raster {
 					pixels[i] = Color.opaque(color);
 				}
 			}
-		}
+		});
 	}
 
 	/** Dithered glow and turning light rays behind everything drawn so far. */
 	public void rays(double cx, double cy, double radius, double angle, int color, double strength) {
 		if (strength <= 0) return;
-		for (int y = 0; y < height; y++) {
+		rows(0, height, y -> {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				if (pixels[i] != 0) continue;
-				double dx = x - cx;
-				double dy = y - cy;
-				double falloff = 1 - Math.sqrt(dx * dx + dy * dy) / radius;
-				if (falloff <= 0) continue;
+				double dx = x - cx * detail;
+				double dy = y - cy * detail;
+				double falloff = 1 - Math.sqrt(dx * dx + dy * dy) / (radius * detail);
+				int threshold = BAYER[(y & 3) * 4 + (x & 3)];
+				// Most dots are dark whether or not a ray crosses them, which saves the slow part.
+				if (falloff <= 0 || strength * falloff * 1.15 * 16 <= threshold) continue;
 				boolean ray = Math.sin((Math.atan2(dy, dx) + angle) * 10) > 0.15;
 				double level = strength * falloff * (ray ? 1.15 : 0.5);
-				if (level * 16 > BAYER[(y & 3) * 4 + (x & 3)]) pixels[i] = 0x90000000 | color;
+				if (level * 16 > threshold) pixels[i] = 0x90000000 | color;
 			}
-		}
+		});
 	}
 
 	/** A glowing speck at a point in space, hidden by anything in front of it. */
 	public void spark(double x, double y, double z, double size, int color) {
 		double distance = CAMERA - z;
 		if (distance < 10) return;
-		double zoom = CAMERA / distance;
+		double zoom = CAMERA * detail / distance;
 		int px = (int) Math.round(centerX + x * zoom);
 		int py = (int) Math.round(centerY + y * zoom);
 		if (px < 0 || py < 0 || px >= width || py >= height || depth[py * width + px] > z) return;
 		dot(px, py, (int) Math.max(1, Math.round(size * zoom)), color);
 	}
 
-	/** Sets one pixel in front of everything. */
+	/** Sets one pixel of the scene in front of everything. */
 	void paint(int x, int y, int color) {
-		if (x >= 0 && y >= 0 && x < width && y < height) pixels[y * width + x] = Color.opaque(color & 0xFFFFFF);
+		dot(x * detail, y * detail, detail, color & 0xFFFFFF);
 	}
 
 	private void dot(int left, int top, int size, int color) {
@@ -345,7 +391,7 @@ public final class Raster {
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int edge = Math.min(x, width - 1 - x);
-				if (edge < margin && edge * 16 / margin <= BAYER[(y & 3) * 4 + (x & 3)]) pixels[y * width + x] = 0;
+				if (edge < margin * detail && edge * 16 / (margin * detail) <= BAYER[(y & 3) * 4 + (x & 3)]) pixels[y * width + x] = 0;
 			}
 		}
 	}

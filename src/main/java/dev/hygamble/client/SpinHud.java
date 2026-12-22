@@ -121,7 +121,7 @@ public final class SpinHud {
 		double exit = landed
 				? Math.clamp((spin.sinceLanded(now) - REVEAL_MILLIS[event.level()] + EXIT_MILLIS) / (double) EXIT_MILLIS, 0, 1) : 0;
 
-		if (landed && event.level() == 3 && HygambleClient.config().effects) {
+		if (landed && event.level() == 3 && HygambleClient.config().effects && !HygambleClient.config().small) {
 			screenGlow(graphics, event.color(), spin.sinceLanded(now) / 1000.0, 1 - exit);
 		}
 
@@ -140,8 +140,8 @@ public final class SpinHud {
 		double scale = scale(graphics.guiWidth(), graphics.guiHeight());
 		double w = Scenes.WIDTH * scale;
 		double h = Scenes.HEIGHT * scale;
-		double x = Math.clamp(config.hudX * graphics.guiWidth() - w / 2, 0, Math.max(0, graphics.guiWidth() - w));
-		double y = Math.clamp(config.hudY * graphics.guiHeight() - h / 2, 0, Math.max(0, graphics.guiHeight() - h));
+		double x = Math.clamp(config.spinX() * graphics.guiWidth() - w / 2, 0, Math.max(0, graphics.guiWidth() - w));
+		double y = Math.clamp(config.spinY() * graphics.guiHeight() - h / 2, 0, Math.max(0, graphics.guiHeight() - h));
 		graphics.pose().pushMatrix();
 		graphics.pose().translate((float) Math.round(x), (float) Math.round(y));
 		graphics.pose().scale((float) scale, (float) scale);
@@ -152,7 +152,7 @@ public final class SpinHud {
 	 * covers a whole number of real pixels. Otherwise some would come out wider than others.
 	 */
 	static double scale(int width, int height) {
-		return wholeScale(HygambleClient.config().hudScale, width, height);
+		return wholeScale(HygambleClient.config().spinScale(), width, height);
 	}
 
 	static double wholeScale(double size, int width, int height) {
