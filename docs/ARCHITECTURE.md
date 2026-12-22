@@ -11,7 +11,8 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/SpinHud.java` | Queue of drops waiting to spin; releases the chat message after each one |
 | `client/SpinView.java` | Draws scenes on a background thread and puts them on screen |
 | `client/DungeonCards.java` | Card game that covers dungeon reward menus |
-| `client/CasinoScreen.java` | The menu; `SettingRow`, `SubTab` and `ThemedButton` are its parts |
+| `client/CasinoScreen.java` | Frame, tabs and help line of the menu |
+| `client/*Page.java` | One file per menu page, all based on `MenuPage`; `SettingRow`, `SubTab` and `ThemedButton` are their parts |
 | `client/MoveScreen.java` | Moves and resizes the animation |
 | `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
 | `client/Icons.java` | Which picture belongs to an item name |
