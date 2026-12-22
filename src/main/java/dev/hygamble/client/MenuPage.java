@@ -8,6 +8,8 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 
 /** One page of the menu. It is made anew whenever the menu is opened or another page is chosen. */
 abstract class MenuPage {
@@ -47,6 +49,16 @@ abstract class MenuPage {
 	}
 
 	void tick() {
+	}
+
+	/** Gets every key press first. Returns true to keep it from doing anything else. */
+	boolean keyPressed(KeyEvent event) {
+		return false;
+	}
+
+	/** Gets every mouse click first. Returns true to keep it from doing anything else. */
+	boolean mouseClicked(MouseButtonEvent event) {
+		return false;
 	}
 
 	/** The line at the bottom while the mouse is not on a setting, or null for no line at all. */

@@ -101,7 +101,8 @@ public final class DungeonCards {
 
 		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
 			if (!covers(s)) return true;
-			click(s, event.x(), event.y());
+			if (HygambleClient.key().matchesMouse(event)) skip();
+			else click(s, event.x(), event.y());
 			return false;
 		});
 		ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> !covers(s));
@@ -110,8 +111,8 @@ public final class DungeonCards {
 		ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
 			if (!covers(s) || event.key() == InputConstants.KEY_ESCAPE
 					|| Minecraft.getInstance().options.keyInventory.matches(event)) return true;
-			if (event.key() == InputConstants.KEY_G) skip();
-			else if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_SPACE) next();
+			if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_SPACE) next();
+			else if (HygambleClient.key().matches(event)) skip();
 			return false;
 		});
 	}

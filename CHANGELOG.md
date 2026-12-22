@@ -6,6 +6,9 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+- The key that opens the menu can be changed under **Settings → Menu key**, also to a side mouse button.
+  G is only the default.
+- Dungeon cards are skipped with the chosen key. Before, this was always G.
 - The mod has an icon, a clearer description and links to its page.
 - The slot machine keeps the secret to the end: its drums stop on covered tiles, which are turned over
   together. Before, the first drum already gave the item away.

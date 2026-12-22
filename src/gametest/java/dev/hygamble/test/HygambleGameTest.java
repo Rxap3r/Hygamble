@@ -16,6 +16,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -162,12 +163,13 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.takeScreenshot("8_items_search");
 			check(context.computeOnClient(c -> config().mode("Necron's Handle")) == ItemMode.SLOTS, "item button did nothing");
 			shot(context, "Settings", "9_settings_fantasy");
+			menuKey(context);
 			// The arrows at both ends of a value go back and forth.
-			context.getInput().setCursorPos(570, 266);
+			context.getInput().setCursorPos(570, 218);
 			context.getInput().pressMouse(0);
 			context.waitTicks(1);
 			check(context.computeOnClient(c -> config().spinMillis) == 2000, "the left arrow did not go back");
-			context.getInput().setCursorPos(752, 266);
+			context.getInput().setCursorPos(752, 218);
 			context.getInput().pressMouse(0);
 			context.waitTicks(1);
 			check(context.computeOnClient(c -> config().spinMillis) == 2500, "the right arrow did not go on");
@@ -303,13 +305,64 @@ public class HygambleGameTest implements FabricClientGameTest {
 		openMenu(world, "Master Catacombs - Floor VII", chest, ItemStack.EMPTY);
 		context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
 		check(context.computeOnClient(c -> DungeonCards.spin().prize().label()).equals("One For All I"), "wrong prize at Croesus");
+		// The cards follow the chosen key, not G.
+		context.runOnClient(c -> setKey(InputConstants.KEY_H));
 		context.getInput().pressKey(InputConstants.KEY_G);
+		context.waitTicks(2);
+		check(context.computeOnClient(c -> DungeonCards.spin().left()) == 3, "the old key still skipped the cards");
+		context.getInput().pressKey(InputConstants.KEY_H);
+		context.waitTicks(2);
+		check(context.computeOnClient(c -> DungeonCards.spin().left()) == 0, "the chosen key did not skip the cards");
+		context.runOnClient(c -> setKey(InputConstants.KEY_G));
 		context.waitFor(c -> !DungeonCards.covers(c.gui.screen()), TIMEOUT);
 		openMenu(world, "Obsidian", item(Items.STICK, "Implosion"), button());
 		waitForTitle(context, "Obsidian");
 		check(!context.computeOnClient(c -> DungeonCards.covers(c.gui.screen())), "a chest played after its run did");
 		context.runOnClient(c -> c.player.closeContainer());
 		context.waitTicks(5);
+	}
+
+	private static void menuKey(ClientGameTestContext context) {
+		context.clickScreenButton("Menu key: G");
+		context.getInput().setCursorPos(427, 363);
+		context.waitTicks(2);
+		context.takeScreenshot("9_settings_key");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(1);
+		check(context.computeOnClient(c -> c.gui.screen() instanceof CasinoScreen), "Escape closed the menu instead of cancelling");
+		context.clickScreenButton("Menu key: G");
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitTicks(1);
+		context.setScreen(() -> null);
+		context.getInput().pressKey(InputConstants.KEY_G);
+		context.waitTicks(3);
+		check(context.computeOnClient(c -> c.gui.screen()) == null, "the old key still opens the menu");
+		context.getInput().pressKey(InputConstants.KEY_J);
+		context.waitForScreen(CasinoScreen.class);
+
+		context.waitTicks(2);
+		context.takeScreenshot("9_settings_key_changed");
+
+		// Larger windows have room for headings.
+		guiScale(context, 1);
+		context.takeScreenshot("9_settings_large");
+		guiScale(context, 2);
+		context.clickScreenButton("Menu key: J");
+		context.getInput().pressKey(InputConstants.KEY_G);
+		context.waitTicks(1);
+	}
+
+	private static void guiScale(ClientGameTestContext context, int scale) {
+		context.runOnClient(c -> {
+			c.options.guiScale().set(scale);
+			c.resizeGui();
+		});
+		context.waitTicks(2);
+	}
+
+	private static void setKey(int code) {
+		HygambleClient.key().setKey(InputConstants.Type.KEYSYM.getOrCreate(code));
+		KeyMapping.resetMapping();
 	}
 
 	private static void waitForTitle(ClientGameTestContext context, String title) {

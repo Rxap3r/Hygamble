@@ -38,6 +38,7 @@ public final class HygambleClient implements ClientModInitializer {
 	private static final SpinHud HUD = new SpinHud();
 
 	private static Config config = new Config();
+	private static KeyMapping key;
 	private static boolean dirty;
 	private static int ticks;
 	private static boolean inDanger;
@@ -49,7 +50,7 @@ public final class HygambleClient implements ClientModInitializer {
 		reload();
 
 		Identifier id = Identifier.fromNamespaceAndPath(ID, "main");
-		KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hygamble.open",
+		key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hygamble.open",
 				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, KeyMapping.Category.register(id)));
 
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id,
@@ -169,6 +170,18 @@ public final class HygambleClient implements ClientModInitializer {
 
 	public static SpinHud hud() {
 		return HUD;
+	}
+
+	/** The key that opens the menu and skips animations. G is only the default. */
+	public static KeyMapping key() {
+		return key;
+	}
+
+	/** Stored by Minecraft together with all other keys, so it can be changed in both places. */
+	static void changeKey(InputConstants.Key next) {
+		key.setKey(next);
+		KeyMapping.resetMapping();
+		Minecraft.getInstance().options.save();
 	}
 
 	public static void openCasino() {

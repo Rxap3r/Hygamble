@@ -16,7 +16,8 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Custom drops.** Made-up items with your own odds, rolled on kills, blocks, fishing, slayers or dungeons. They exist only in this mod.
 - **Casino.** Dice, dyes and slots with play money. No real coins are ever involved.
 
-Press `G` to open the casino, or to skip a running spin.
+Press `G` to open the menu, or to skip a running animation. `G` is only the default: change it in the mod under
+**Settings → Menu key**, or in Minecraft under Options → Controls → Key Binds.
 
 | Command | Effect |
 | --- | --- |

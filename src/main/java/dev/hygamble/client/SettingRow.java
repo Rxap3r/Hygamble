@@ -48,8 +48,8 @@ final class SettingRow extends Button {
 		return new SettingRow(Kind.CHOICE, x, y, width, label, value, help, change);
 	}
 
-	static SettingRow action(int x, int y, int width, String label, String help, String value, Runnable action) {
-		return new SettingRow(Kind.ACTION, x, y, width, label, () -> value, () -> help, d -> action.run());
+	static SettingRow action(int x, int y, int width, String label, Supplier<String> help, Supplier<String> value, Runnable action) {
+		return new SettingRow(Kind.ACTION, x, y, width, label, value, help, d -> action.run());
 	}
 
 	String help() {

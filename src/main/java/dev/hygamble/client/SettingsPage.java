@@ -1,8 +1,13 @@
 package dev.hygamble.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
 
 /** Design, animation and general options. */
 final class SettingsPage extends MenuPage {
@@ -10,31 +15,43 @@ final class SettingsPage extends MenuPage {
 		super(menu);
 	}
 
+	/** Below this window height the headings are left out, so that every setting fits. */
+	private static final int COMPACT = 258;
 	private static final String[] SIZES = {"Full screen", "Big", "Small"};
+
+	/** Set after a click on the key setting, until the new key is pressed. */
+	private boolean waiting;
+
+	private boolean compact() {
+		return height < COMPACT;
+	}
 
 	@Override
 	void init() {
-		int[] y = {57};
+		int[] y = {compact() ? 47 : 57};
 		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Design", () -> "Colours and style of the menu and the animations.",
 				() -> config.theme.title, d -> config.theme = config.theme.next()), y);
 		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Confetti and glow", "Extra confetti, coins and glowing edges for the rarest drops.",
 				() -> config.effects, () -> config.effects = !config.effects), y);
-		y[0] = 107;
+		if (!compact()) y[0] = 107;
 		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Size", this::sizeHelp, () -> SIZES[size()], d -> setSize(size() + d)), y);
 		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Length", () -> "How long the slot machine spins. The reel and dice are shorter.",
 				() -> String.format(Locale.ROOT, "%.1f s", config.spinMillis / 1000.0),
 				d -> config.spinMillis = 1500 + Math.floorMod((config.spinMillis - 1500) / 500 + d, 14) * 500), y);
-		row(SettingRow.action(left + 7, y[0], rowWidth(), "Position", "Drag the animation where you want it and scroll to resize.",
-				"Move...", () -> Minecraft.getInstance().gui.setScreen(new MoveScreen())), y);
-		y[0] = 175;
+		row(SettingRow.action(left + 7, y[0], rowWidth(), "Position", () -> "Drag the animation where you want it and scroll to resize.",
+				() -> "Move...", () -> Minecraft.getInstance().gui.setScreen(new MoveScreen())), y);
+		if (!compact()) y[0] = 175;
 		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Sounds", "Sounds made by this mod.",
 				() -> config.sounds, () -> config.sounds = !config.sounds), y);
 		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Only on SkyBlock", "Turn off to use the mod on other servers and in single player.",
 				() -> config.onlyOnSkyblock, () -> config.onlyOnSkyblock = !config.onlyOnSkyblock), y);
+		row(SettingRow.action(left + 7, y[0], rowWidth(), "Menu key", this::keyHelp,
+				() -> waiting ? "Press a key..." : keyName(HygambleClient.key()), () -> waiting = !waiting), y);
 	}
 
 	@Override
 	void extract(GuiGraphicsExtractor graphics) {
+		if (compact()) return;
 		heading(graphics, "Look", 47);
 		heading(graphics, "Animation", 97);
 		heading(graphics, "General", 165);
@@ -42,7 +59,45 @@ final class SettingsPage extends MenuPage {
 
 	@Override
 	String help(int mouseX, int mouseY) {
-		return "Point at a setting to see what it does.";
+		return waiting ? keyHelp() : "Point at a setting to see what it does.";
+	}
+
+	@Override
+	boolean keyPressed(KeyEvent event) {
+		if (!waiting) return false;
+		// Escape keeps the old key, so that the menu cannot end up without one.
+		if (event.key() != InputConstants.KEY_ESCAPE) HygambleClient.changeKey(InputConstants.getKey(event));
+		stopWaiting();
+		return true;
+	}
+
+	@Override
+	boolean mouseClicked(MouseButtonEvent event) {
+		if (!waiting) return false;
+		// Left and right click only cancel; the other mouse buttons can be used.
+		if (event.button() > 1) HygambleClient.changeKey(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+		stopWaiting();
+		return true;
+	}
+
+	private void stopWaiting() {
+		waiting = false;
+		menu.refresh();
+	}
+
+	private String keyHelp() {
+		if (waiting) return "Press the new key or a side mouse button. Escape cancels.";
+		KeyMapping key = HygambleClient.key();
+		for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
+			if (other != key && !key.isUnbound() && other.same(key)) {
+				return "Opens this menu and skips animations. Also used for: " + I18n.get(other.getName()) + ".";
+			}
+		}
+		return "Opens this menu and skips animations. The default is " + key.getDefaultKey().getDisplayName().getString() + ".";
+	}
+
+	private static String keyName(KeyMapping key) {
+		return key.getTranslatedKeyMessage().getString();
 	}
 
 	private int size() {

@@ -10,6 +10,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
@@ -180,6 +182,16 @@ public final class CasinoScreen extends Screen {
 			String coins = String.format("%,d play coins", play.balance());
 			graphics.text(font, coins, right - 8 - font.width(coins), 11, 0xFFFFD23C);
 		}
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		return content.keyPressed(event) || super.keyPressed(event);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		return content.mouseClicked(event) || super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
