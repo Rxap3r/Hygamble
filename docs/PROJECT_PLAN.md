@@ -22,6 +22,13 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | Plain rare drops don't spin by default | Most of them are nothing special |
 | 2026-12-22 | Dungeon cards play once per run, and again only for great loot; the last card is the real one | Exciting without slowing every chest down |
 | 2026-12-22 | Kuudra chests open normally | Only dungeons were wanted |
+| 2026-12-22 | Dungeon cards are opened one by one, by click or key | The player should reveal them, not just watch |
+| 2026-12-22 | Real drops stop on covered tiles in the slot machine; casino slots stay open | Three equal drums gave the item away early; in the casino, watching for a match is the game |
+| 2026-12-22 | The Dark Fantasy machine says FORTUNE | It stands for every drop, not only Archfiend Dice |
+| 2026-12-22 | The menu key can be changed; G is only the default, and texts say so | G may be taken by something else |
+| 2026-12-22 | Unknown chat lines are only collected and copied by hand | Nothing leaves the computer by itself |
+| 2026-12-22 | MIT license | Free to use, change and share |
+| 2026-12-22 | Test builds come from a "Build and test" run started by hand | They can be downloaded without a release |
 
 ## Roadmap
 

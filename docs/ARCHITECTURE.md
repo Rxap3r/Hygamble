@@ -16,6 +16,7 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/MoveScreen.java` | Moves and resizes the animation |
 | `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
 | `client/Icons.java` | Which picture belongs to an item name |
+| `client/GambleCommand.java` | The `/gamble` commands |
 | `mixin/` | Hides the HUD and menus during an animation, mutes reward jingles |
 | `src/main/resources/fabric.mod.json` | Name, description, links and icon shown in mod lists |
 | `src/test/` | Unit tests |
@@ -35,3 +36,9 @@ Which file does what, for finding things quickly. Update it when files move.
 ## Cloud environment
 
 `hygamble`: allows the Fabric Maven and Mojang download hosts and installs JDK 25.
+
+## Previews without the game
+
+`Scenes.draw` needs no Minecraft, so a small Java program outside the repository can render an animation frame
+by frame, for a picture or a video. The icon was drawn the same way with `Raster`. Item pictures and the font
+come from the game's files and must not be committed.

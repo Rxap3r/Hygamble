@@ -15,12 +15,14 @@ git log --oneline origin/main..origin/dev
 
 ## In progress
 
-- (nothing)
+- Version 0.10. Everything under **Unreleased** in `CHANGELOG.md` is built and passes the unit and in-game
+  tests. A test build with it is out; results from Hypixel are still to come.
+- Nothing has been released yet. The version in `gradle.properties` stays 0.9.0 until the first release.
 
 ## Next
 
-- Try the mod on Hypixel and correct whatever isn't recognised. The page Drops → Unrecognised
-  collects the chat lines for that.
+- Correct the patterns in `DropParser` with the results: the copied list from Drops → Unrecognised, drops
+  with a wrong name, dungeon chests that open without the cards. Add each real line to the tests.
 - Then follow the roadmap in `docs/PROJECT_PLAN.md`.
 
 ## Not tested on a real device or service
@@ -29,6 +31,10 @@ git log --oneline origin/main..origin/dev
   open-source mod, everything else was written from memory.
 - Whether the "Unrecognised" list catches the right lines: its hints and the filter for other players
   were written from memory too.
+- The menu key on a side mouse button, and G together with Minecraft's Quick Actions on a server.
+- Icon and description inside a mod list such as Mod Menu.
+- The "Add this item" button on the Items page.
+- The Release workflow. It only runs from `main`.
 - Sound, and muting reward jingles. A jingle that arrives before the chat message can't be muted.
 - Smoothness on a normal gaming PC. If drawing is too slow, the detail halves from the next spin on.
 - Custom drops from fishing, slayers and dungeons.
@@ -37,3 +43,5 @@ git log --oneline origin/main..origin/dev
 
 - With small spins, a new item can be seen in the inventory before the spin is over.
 - The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.
+- The supported Minecraft version is in `gradle.properties` and also in `fabric.mod.json`; change both.
+- `Scenes.java` is just over 400 lines; split it before adding another scene.
