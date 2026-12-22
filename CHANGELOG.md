@@ -6,6 +6,7 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 
 ## [Unreleased]
 
+- The mod has an icon, a clearer description and links to its page.
 - The slot machine keeps the secret to the end: its drums stop on covered tiles, which are turned over
   together. Before, the first drum already gave the item away.
 - New page **Drops → Unrecognised**: chat lines that look like a drop but aren't known to the mod, with a

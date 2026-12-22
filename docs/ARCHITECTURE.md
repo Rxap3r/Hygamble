@@ -17,6 +17,7 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
 | `client/Icons.java` | Which picture belongs to an item name |
 | `mixin/` | Hides the HUD and menus during an animation, mutes reward jingles |
+| `src/main/resources/fabric.mod.json` | Name, description, links and icon shown in mod lists |
 | `src/test/` | Unit tests |
 | `src/gametest/` | Plays through the mod in a real client and saves screenshots |
 

@@ -43,7 +43,8 @@ owner picks it. Size: S = small, M = medium, L = large.
 - [ ] Volume slider instead of sounds on or off. (S)
 - [ ] "Reduced flashing" setting: no white flashes, screen glow or shaking. (S)
 - [ ] First start: a short welcome with the design choice and a test spin. (S)
-- [ ] Mod icon, `LICENSE` file, screenshots and a short clip for the download page. (S)
+- [x] Mod icon and description. (S)
+- [ ] `LICENSE` file, screenshots and a short clip for the download page. (S)
 
 ### 1.1: bigger reveals
 

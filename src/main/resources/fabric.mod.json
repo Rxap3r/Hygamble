@@ -3,8 +3,15 @@
 	"id": "hygamble",
 	"version": "${version}",
 	"name": "Hygamble",
-	"description": "Turns Hypixel SkyBlock drops, dyes and dice into case openings, plus custom drops and a play-money casino. Fully client-side.",
+	"description": "Makes rare drops on Hypixel SkyBlock feel like a jackpot. Drops, pets, dyes, dice rolls and dungeon chests stay secret until a 3D pixel slot machine, die or card game reveals them.\n\nThe result is always the one the server sent. Also has made-up drops of your own and a casino with play money. Press G to open the menu.\n\nWorks only on your side and never plays for you. Not affiliated with Hypixel or Mojang.",
+	"authors": ["Rxap3r"],
+	"contact": {
+		"homepage": "https://github.com/Rxap3r/Hygamble",
+		"sources": "https://github.com/Rxap3r/Hygamble",
+		"issues": "https://github.com/Rxap3r/Hygamble/issues"
+	},
 	"license": "MIT",
+	"icon": "assets/hygamble/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": ["dev.hygamble.client.HygambleClient"]

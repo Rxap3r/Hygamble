@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/hygamble/icon.png" width="96" alt="Hygamble icon">
+
 # Hygamble
 
 Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.

@@ -2,6 +2,7 @@ package dev.hygamble.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.google.gson.JsonParser;
 import dev.hygamble.pixel.Letters;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -13,6 +14,7 @@ import java.util.Random;
 import java.util.regex.Pattern;
 
 import java.util.stream.Stream;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -288,6 +290,14 @@ class CoreTest {
 		config.small = true;
 		config.resetPlace();
 		assertEquals(0.4, config.spinScale());
+	}
+
+	@Test
+	void modListShowsAnIcon() throws Exception {
+		Path resources = Path.of("src/main/resources");
+		var info = JsonParser.parseString(Files.readString(resources.resolve("fabric.mod.json"))).getAsJsonObject();
+		var icon = ImageIO.read(resources.resolve(info.get("icon").getAsString()).toFile());
+		assertEquals(icon.getWidth(), icon.getHeight());
 	}
 
 	/** Renaming or removing one of these would lose the setting for everyone who has the mod. */
