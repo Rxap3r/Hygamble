@@ -88,12 +88,13 @@ final class SettingsPage extends MenuPage {
 	private String keyHelp() {
 		if (waiting) return "Press the new key or a side mouse button. Escape cancels.";
 		KeyMapping key = HygambleClient.key();
+		String text = "Opens this menu and skips animations. Default: " + key.getDefaultKey().getDisplayName().getString() + ".";
 		for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
-			if (other != key && !key.isUnbound() && other.same(key)) {
-				return "Opens this menu and skips animations. Also used for: " + I18n.get(other.getName()) + ".";
-			}
+			// Debug keys only work together with F3.
+			if (other == key || key.isUnbound() || !other.same(key) || other.getName().startsWith("key.debug.")) continue;
+			return text + " Also used for: " + I18n.get(other.getName()) + ".";
 		}
-		return "Opens this menu and skips animations. The default is " + key.getDefaultKey().getDisplayName().getString() + ".";
+		return text;
 	}
 
 	private static String keyName(KeyMapping key) {

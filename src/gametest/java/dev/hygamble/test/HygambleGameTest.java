@@ -323,8 +323,10 @@ public class HygambleGameTest implements FabricClientGameTest {
 	}
 
 	private static void menuKey(ClientGameTestContext context) {
-		context.clickScreenButton("Menu key: G");
 		context.getInput().setCursorPos(427, 363);
+		context.waitTicks(2);
+		context.takeScreenshot("9_settings_key_default");
+		context.clickScreenButton("Menu key: G");
 		context.waitTicks(2);
 		context.takeScreenshot("9_settings_key");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
