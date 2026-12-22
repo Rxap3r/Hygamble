@@ -1,5 +1,6 @@
 package dev.hygamble.client;
 
+import dev.hygamble.core.Bets;
 import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.Catalog;
 import dev.hygamble.core.Config;
@@ -19,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
@@ -26,13 +28,14 @@ import net.minecraft.util.Util;
 /** Dice, dyes and slots for play money. */
 final class PlayPage extends MenuPage {
 	private static final int SPIN_MILLIS = 3000;
-	private static final long[] BETS = {Config.MIN_BET, 10_000, 100_000, 1_000_000, 10_000_000};
-	private static int betIndex = 1;
+	/** As typed. Remembered for the next time the page is opened. */
+	private static String betText = "10K";
 
 	enum Game { DICE, DYES, SLOTS }
 
 	private final Game game;
 	private final SpinView view;
+	private EditBox betBox;
 	private final List<Button> playButtons = new ArrayList<>();
 	private DiceGame diceGame = DiceGame.ARCHFIEND;
 	private Spin spin;
@@ -58,10 +61,29 @@ final class PlayPage extends MenuPage {
 			case DYES -> playButton(-152, "Roll a dye", "The rarer the dye, the more it pays, up to 25x.", this::rollDye);
 			case SLOTS -> playButton(-152, "Spin", "Three of a kind pays 3x to 300x. Two of a kind gives most of your bet back.", this::rollSlots);
 		}
-		menu.button(width / 2 - 48, height - 30, 18, "-", false, b -> betIndex = Math.max(0, betIndex - 1))
+		menu.button(width / 2 - 48, height - 30, 18, "-", false, b -> step(false))
 				.setTooltip(Tooltip.create(Component.literal("Lower bet")));
-		menu.button(width / 2 + 30, height - 30, 18, "+", false, b -> betIndex = Math.min(BETS.length - 1, betIndex + 1))
+		menu.button(width / 2 + 30, height - 30, 18, "+", false, b -> step(true))
 				.setTooltip(Tooltip.create(Component.literal("Higher bet")));
+
+		betBox = new EditBox(font, width / 2 - 28, height - 30, 56, 18, Component.literal("Bet"));
+		betBox.setMaxLength(20);
+		betBox.setHint(Component.literal("Bet"));
+		betBox.setValue(betText);
+		betBox.moveCursorToStart(false);
+		betBox.setResponder(text -> betText = text);
+		betBox.setTooltip(Tooltip.create(Component.literal("Your bet. Type any amount from 1,000, such as 250k, 1.5m or all.")));
+		menu.add(betBox);
+	}
+
+	/** The typed bet, or -1 if it is not one. */
+	private long stake() {
+		return Bets.parse(betText, balance());
+	}
+
+	private void step(boolean up) {
+		betBox.setValue(Bets.format(Bets.step(stake(), up, balance())));
+		betBox.moveCursorToStart(false);
 	}
 
 	/** Does not give the result away while still spinning. */
@@ -100,7 +122,7 @@ final class PlayPage extends MenuPage {
 	/** The outcome is booked before the animation, so closing the screen cannot dodge a loss. */
 	private boolean settle(double multiplier) {
 		if (spinning()) return false;
-		long stake = BETS[betIndex];
+		long stake = stake();
 		long result = config.settle(stake, multiplier);
 		if (result < 0) return false;
 		bet = stake;
@@ -140,7 +162,9 @@ final class PlayPage extends MenuPage {
 			HygambleClient.show(Component.literal("[Hygamble] You went broke. Here is another million play coins.")
 					.withColor(0xFFAA00));
 		}
-		for (Button button : playButtons) button.active = !spinning && BETS[betIndex] <= config.coins;
+		long stake = stake();
+		betBox.setTextColor(stake > 0 && stake <= balance() ? 0xFFFFFFFF : 0xFFFF5555);
+		for (Button button : playButtons) button.active = !spinning && stake > 0 && stake <= config.coins;
 	}
 
 	@Override
@@ -152,7 +176,7 @@ final class PlayPage extends MenuPage {
 				0xFF000000 | Color.mix(config.theme.panel, config.theme.glow, 0.25));
 
 		if (spin == null) {
-			graphics.centeredText(font, "Play money only. Pick a bet and roll.", width / 2, (top + bottom) / 2 - 4, 0xFFAAAAAA);
+			graphics.centeredText(font, "Play money only. Type a bet and roll.", width / 2, (top + bottom) / 2 - 4, 0xFFAAAAAA);
 		} else {
 			float scale = Math.min((bottom - top) / (float) Scenes.STAGE, 1.5F);
 			// The whole throw of a die has to fit between the edges.
@@ -169,11 +193,6 @@ final class PlayPage extends MenuPage {
 						payout > bet ? 0xFF55FF55 : payout == bet ? 0xFFFFFFFF : 0xFFFF5555);
 			}
 		}
-		graphics.centeredText(font, shortNumber(BETS[betIndex]), width / 2, height - 25, 0xFFFFFFFF);
-	}
-
-	private static String shortNumber(long value) {
-		return "Bet " + (value >= 1_000_000 ? value / 1_000_000 + "M" : value / 1000 + "K");
 	}
 
 	private String resultText() {

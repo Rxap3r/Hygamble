@@ -28,6 +28,8 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 - The dots of a six are apart. On the real dice they touch, which looked like two lines.
 - A six shows how many rolls it took since the last one, separately for each kind of dice. The current number is under
   **History → Dice profit**.
+- Bets in the games can be typed: any amount from 1,000, such as 250k, 1.5m or all. The - and + buttons go in finer
+  steps.
 - Point at the play coins to see how to get more.
 - New page **History → Dice profit**: rolls, what you paid, the price of used up dice, what you won, profit and average
   per roll, for each kind of dice.

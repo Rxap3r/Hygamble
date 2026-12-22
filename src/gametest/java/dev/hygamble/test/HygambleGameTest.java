@@ -23,6 +23,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -123,6 +124,16 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.getInput().setCursorPos(740, 28);
 			context.waitTicks(3);
 			context.takeScreenshot("4_casino_coins_help");
+			context.clickScreenButton("+");
+			context.waitTicks(2);
+			check(bet(context, null).equals("25K"), "+ did not raise the bet");
+			bet(context, "123,456");
+			context.waitTicks(2);
+			context.takeScreenshot("4_casino_typed_bet");
+			bet(context, "lots");
+			context.waitTicks(2);
+			context.takeScreenshot("4_casino_wrong_bet");
+			bet(context, "10K");
 			play(context, "Dyes", "Roll a dye", "5_casino_dyes");
 			play(context, "Slots", "Spin", "6_casino_slots");
 			check(context.computeOnClient(c -> config().history.size()) == 4, "real and custom drops missing from history");
@@ -362,6 +373,15 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> config().wagered) == 40_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}
+	}
+
+	/** The bet field, after typing into it if there is a text. */
+	private static String bet(ClientGameTestContext context, String text) {
+		return context.computeOnClient(c -> {
+			EditBox box = (EditBox) c.gui.screen().children().stream().filter(EditBox.class::isInstance).findFirst().orElseThrow();
+			if (text != null) box.setValue(text);
+			return box.getValue();
+		});
 	}
 
 	/** Hypixel puts the lines of its sidebar into teams. */

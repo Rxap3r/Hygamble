@@ -318,6 +318,22 @@ class CoreTest {
 	}
 
 	@Test
+	void understandsTypedBets() {
+		String[] texts = {"250k", "1.5m", "1,5M", "20,000", "20.000", "20'000", "1,234,567", "2.5 k", "all", "1000", "1b", "1.250k"};
+		long[] bets = {250_000, 1_500_000, 1_500_000, 20_000, 20_000, 20_000, 1_234_567, 2_500, 777_000, 1000, 1_000_000_000, 1250};
+		for (int i = 0; i < texts.length; i++) assertEquals(bets[i], Bets.parse(texts[i], 777_000), texts[i]);
+		for (String text : List.of("", "abc", "-5000", "999", "0", "k", "1..5m")) assertEquals(-1, Bets.parse(text, 777_000), text);
+		assertTrue(Bets.parse("99999999999999999999", 0) > 0);
+		for (long bet : bets) assertEquals(bet, Bets.parse(Bets.format(bet), 0));
+		assertEquals("2.5M", Bets.format(2_500_000));
+		assertEquals(25_000, Bets.step(10_000, true, 1_000_000));
+		assertEquals(5_000, Bets.step(10_000, false, 1_000_000));
+		assertEquals(777_000, Bets.step(500_000, true, 777_000));
+		assertEquals(1_000, Bets.step(1_000, false, 777_000));
+		assertEquals(1_000, Bets.step(-1, true, 777_000));
+	}
+
+	@Test
 	void settlesBets() {
 		Config config = new Config();
 		config.coins = 100;

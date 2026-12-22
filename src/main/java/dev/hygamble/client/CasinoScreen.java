@@ -187,7 +187,7 @@ public final class CasinoScreen extends Screen {
 			int start = right - 8 - font.width(coins);
 			graphics.text(font, coins, start, 11, 0xFFFFD23C);
 			if (mouseX >= start - 2 && mouseX < right - 6 && mouseY >= 8 && mouseY < 22) {
-				graphics.setTooltipForNextFrame(font, font.split(Component.literal(COINS_HELP), 180), mouseX, mouseY);
+				graphics.setTooltipForNextFrame(font, font.split(Component.literal(COINS_HELP), 180), mouseX, 42);
 			}
 		}
 	}
