@@ -20,6 +20,7 @@ git log --oneline origin/main..origin/dev
 ## Next
 
 - Try the mod on Hypixel and correct whatever isn't recognised.
+- Then follow the roadmap in `docs/PROJECT_PLAN.md`.
 
 ## Not tested on a real device or service
 
@@ -31,5 +32,6 @@ git log --oneline origin/main..origin/dev
 
 ## Known bugs and open questions
 
+- The slot machine's first drum gives the item away before the other two stop.
 - With small spins, a new item can be seen in the inventory before the spin is over.
 - The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.

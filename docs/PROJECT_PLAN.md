@@ -23,19 +23,64 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | Dungeon cards play once per run, and again only for great loot; the last card is the real one | Exciting without slowing every chest down |
 | 2026-12-22 | Kuudra chests open normally | Only dungeons were wanted |
 
-## Stages
+## Roadmap
 
-Each stage ends in a working, tested state before the next one starts.
+Each version ends in a working, tested state before the next one starts. Stages 1 and 2 (animations,
+designs, dungeon cards, item settings, menu) are done. From 1.1 on, everything is a proposal until the
+owner picks it. Size: S = small, M = medium, L = large.
 
-- [x] Stage 1: drops from chat spin and are revealed, in a local world
-- [x] Stage 2: designs, dungeon cards, item settings and the menu
-- [ ] Stage 3: everything checked on Hypixel and corrected
-- [ ] Stage 4: first public release
+### 0.10: right on Hypixel
+
+- [ ] Correct every chat message, menu title and item name that turns out wrong. (M)
+- [ ] "Unrecognised" list in the menu: chat lines that look like a drop but didn't spin, with a copy
+      button. Stays on the player's computer and leaves out other players' lines. (S)
+- [ ] Hold spins back while a boss fight is going on, then play them. Needs a reliable sign for a
+      fight; the drop message must never get lost. (M)
+
+### 1.0: first public release
+
+- [ ] Suspense in the slot machine: today the first drum already gives the item away, because all
+      three match. Drums stop covered and are turned over together at the end. (M)
+- [ ] Volume slider instead of sounds on or off. (S)
+- [ ] "Reduced flashing" setting: no white flashes, screen glow or shaking. (S)
+- [ ] First start: a short welcome with the design choice and a test spin. (S)
+- [ ] Mod icon, `LICENSE` file, screenshots and a short clip for the download page. (S)
+
+### 1.1: bigger reveals
+
+- [ ] Rarity above the name ("INSANE DROP!") and Magic Find below it. (S)
+- [ ] The same 3D letters for results in the casino. (S)
+- [ ] Watch a drop again from the history. (S)
+- [ ] An own finale for the very rarest drops, different in each design. (M)
+- [ ] Own sounds: drums, lever, cards, and a jingle per rarity. Self-made or freely licensed. (M)
+
+### 1.2: more of the game
+
+- [ ] Trophy fish, mining finds and other messages the mod doesn't know yet. Collected with the
+      "Unrecognised" list. (M)
+- [ ] The item's real picture from the inventory or chest, where the game shows it. (L)
+
+### 1.3: your luck
+
+- [ ] Collection page: every item ever dropped, how often and when first. (M)
+- [ ] Dry streak: time and kills since the last big drop. (S)
+- [ ] Summary of a play session: number of drops, best drop, longest wait. (S)
+- [ ] Save a drop as a picture to share. Never posted automatically. (M)
+
+### Later, needs a decision first
+
+- [ ] Spin by value ("only above 5 million coins"). Needs prices from the internet, which the mod
+      doesn't use so far, so it would be off by default. (L)
+- [ ] A third design. (L)
+- [ ] Share designs and own drops as a text code. (M)
+
+### Not planned
+
+- Bets between players, real coins, or anything that plays, clicks or writes in chat for the player.
+- Kuudra chests (see Decisions).
 
 ## Ideas
 
 Unsorted wishes from the owner. Don't build these without asking.
 
-- Show the rarity above the name ("INSANE DROP!") and Magic Find below it.
-- Trophy fish, mining finds and other messages the mod doesn't know yet.
-- The same 3D letters for results in the casino.
+- (all moved into the roadmap)
