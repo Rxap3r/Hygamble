@@ -2,6 +2,7 @@ name: Build and test
 
 # Every push to dev runs the tests. Pull requests into main always run them too, so the check
 # can be made required on GitHub. Pushes that only touch documentation start no run.
+# Started by hand (Actions -> Build and test -> Run workflow), it also offers the mod as a download.
 on:
   push:
     branches: [dev, main]
@@ -30,7 +31,20 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
+      - name: Number the test build
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties | tr -d '[:space:]')
+          echo "ORG_GRADLE_PROJECT_version=$version+build.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
       - name: Build and unit tests
         run: ./gradlew build --console=plain
       - name: Play through the mod in a real client
         run: xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew runClientGameTest --console=plain
+      - name: Offer the test build
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/*.jar
+          archive: false # the jar itself instead of a zip
+          if-no-files-found: error
+          retention-days: 5

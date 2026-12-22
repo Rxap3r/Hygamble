@@ -119,7 +119,8 @@ xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew runClientGameTest
 - Releases are built by GitHub from `main`, never from a local file. The Release workflow stays
   manual.
 - Bug fixes are collected on `dev` and released together, not one by one.
-- Make a test build only when the owner asks. Artifacts use storage, so keep them a few days only.
+- Make a test build only when the owner asks: start "Build and test" by hand on `dev`. The run then
+  offers the jar for 5 days. Give the owner the link to the run.
 - Keep to two workflows, "Build and test" and "Release". Shared steps go in `.github/actions/`.
   Every job has a `timeout-minutes`.
 
