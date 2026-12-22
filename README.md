@@ -24,7 +24,5 @@ Needs JDK 25: `./gradlew build`, then take the jar from `build/libs`.
 
 ## Status
 
-The game logic in `core` is unit tested. The `client` package has **not been compiled or run yet**: the build needs
-`maven.fabricmc.net`, `piston-meta.mojang.com`, `piston-data.mojang.com`, `libraries.minecraft.net` and, to launch the
-game, `resources.download.minecraft.net`. The chat patterns were written from memory and need checking against real
-Hypixel messages.
+Early development. The game logic is unit tested; the client side has not been tested in game yet, and the chat
+patterns still need checking against real Hypixel messages.
