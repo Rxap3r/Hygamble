@@ -22,7 +22,9 @@ Press `G` to open the casino, or to skip a running spin.
 
 Needs JDK 25: `./gradlew build`, then take the jar from `build/libs`.
 
+`./gradlew runClientGameTest` plays through the mod in a real client and saves screenshots.
+
 ## Status
 
-Early development. The game logic is unit tested; the client side has not been tested in game yet, and the chat
-patterns still need checking against real Hypixel messages.
+Early development. Tested in a local world, not on Hypixel yet, so the chat patterns still need checking against real
+messages.

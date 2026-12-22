@@ -143,7 +143,7 @@ public final class CasinoScreen extends Screen {
 		SlotGame.Symbol[] result = SlotGame.roll(HygambleClient.RANDOM);
 		if (!settle(SlotGame.payout(result[0], result[1], result[2]))) return;
 		for (int i = 0; i < result.length; i++) {
-			start(new ReelSpin(result[i].entry(), SlotGame.ENTRIES, 1500 + 900 * i, HygambleClient.RANDOM));
+			start(new ReelSpin(result[i].entry(), SlotGame.ENTRIES, 1500 + 900 * i, HygambleClient.RANDOM, 0.5));
 		}
 	}
 

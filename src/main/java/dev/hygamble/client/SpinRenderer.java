@@ -31,7 +31,9 @@ final class SpinRenderer {
 			tile(graphics, font, spin.tiles().get(i), x, top, landed && i != ReelSpin.WINNER);
 		}
 		graphics.disableScissor();
-		graphics.fill(cx - 1, top - 5, cx + 1, top + TILE_HEIGHT + 5, MARKER);
+		// Only notches above and below, so the marker never covers a name.
+		graphics.fill(cx - 1, top - 6, cx + 1, top + 12, MARKER);
+		graphics.fill(cx - 1, top + TILE_HEIGHT - 4, cx + 1, top + TILE_HEIGHT + 6, MARKER);
 	}
 
 	static void tile(GuiGraphicsExtractor graphics, Font font, Entry entry, int x, int y, boolean dimmed) {

@@ -1,6 +1,7 @@
 package dev.hygamble.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hygamble.client.CasinoScreen;
 import dev.hygamble.client.HygambleClient;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
@@ -9,6 +10,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -74,8 +76,13 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.takeScreenshot("8_settings");
 			context.setScreen(() -> null);
 
-			context.runOnClient(c -> c.player.connection.sendCommand("gamble"));
-			context.waitTicks(3);
+			context.getInput().pressKey(InputConstants.KEY_T);
+			context.waitForScreen(ChatScreen.class);
+			context.getInput().typeChars("/gamble");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitForScreen(CasinoScreen.class);
+			context.waitTicks(5);
+			context.waitForScreen(CasinoScreen.class);
 			check(context.computeOnClient(c -> config().wagered) == 30_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}

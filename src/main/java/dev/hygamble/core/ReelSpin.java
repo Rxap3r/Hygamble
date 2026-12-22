@@ -11,13 +11,18 @@ public final class ReelSpin extends Spin {
 	private final List<Entry> tiles = new ArrayList<>(LENGTH);
 	private final double target;
 
+	/** Stops somewhere inside the winning tile rather than dead centre, for the near-miss feeling. */
 	public ReelSpin(Entry winner, List<Entry> fillers, int duration, RandomGenerator random) {
+		this(winner, fillers, duration, random, 0.1 + random.nextDouble() * 0.8);
+	}
+
+	/** @param stop where in the winning tile to stop, from 0 (left edge) to 1 (right edge) */
+	public ReelSpin(Entry winner, List<Entry> fillers, int duration, RandomGenerator random, double stop) {
 		super(duration);
 		for (int i = 0; i < LENGTH; i++) {
 			tiles.add(i == WINNER ? winner : fillers.get(random.nextInt(fillers.size())));
 		}
-		// Stop somewhere inside the winning tile rather than dead centre, for the near-miss feeling.
-		target = WINNER + 0.1 + random.nextDouble() * 0.8;
+		target = WINNER + stop;
 	}
 
 	public List<Entry> tiles() {
