@@ -12,7 +12,9 @@ import java.util.function.Function;
 /** Draws each kind of spin into a {@link Raster}. Pure functions of the spin and the time. */
 public final class Scenes {
 	public static final int WIDTH = 220;
-	public static final int HEIGHT = 170;
+	/** Height of the animation alone; the name goes below it. */
+	public static final int STAGE = 170;
+	public static final int HEIGHT = 206;
 	private static final int CX = WIDTH / 2;
 	private static final int CY = 90;
 	private static final int OUTLINE = 0x0B0810;
@@ -38,10 +40,11 @@ public final class Scenes {
 	/**
 	 * @param level 0 to 3, how much of a show to make of the result
 	 * @param color colour of the result, used for the light behind it
+	 * @param caption name to show once landed, or null
 	 * @param exit 0 while shown, rising to 1 as the scene leaves
 	 */
 	public static void draw(Raster r, Spin spin, Theme theme, Function<Entry, Sprite> icons, int level, int color,
-			double exit, long now) {
+			Caption caption, double exit, long now) {
 		r.clear();
 		// Seconds since landing, negative while spinning.
 		double won = spin.started() && spin.landed(now) ? spin.sinceLanded(now) / 1000.0 : -1;
@@ -66,6 +69,9 @@ public final class Scenes {
 			double fade = Math.min(1, won * 5) * (1 - exit);
 			r.rays(CX, CY - 6, 60 + level * 24, time * 0.4, color, fade * (0.35 + level * 0.2));
 			particles(r, theme, level * 40, won);
+			if (caption != null && won > 0.12) {
+				caption.draw(r, CX, STAGE - 7, WIDTH - 12, theme, color, level, won - 0.12, exit);
+			}
 		}
 	}
 

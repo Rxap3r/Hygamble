@@ -54,7 +54,7 @@ final class MoveScreen extends Screen {
 
 		SpinHud.begin(graphics);
 		graphics.fill(0, 0, Scenes.WIDTH, Scenes.HEIGHT, 0x30FFFFFF);
-		view.extract(graphics, spin, SAMPLE.level(), SAMPLE.color(), 0, now);
+		view.extract(graphics, spin, SAMPLE.level(), SAMPLE.color(), SpinView.caption(SAMPLE), 0, now);
 		graphics.outline(0, 0, Scenes.WIDTH, Scenes.HEIGHT, 0xFF000000 | config.theme.trim);
 		graphics.pose().popMatrix();
 
@@ -77,7 +77,9 @@ final class MoveScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-		config.hudScale = Math.clamp(Math.round((config.hudScale + Math.signum(vertical) * 0.1) * 10) / 10.0, 0.5, 2);
+		// One step is one real pixel per scene pixel, see SpinHud.scale.
+		double step = 1.0 / Math.max(1, (int) minecraft.getWindow().getGuiScale());
+		config.hudScale = Math.clamp(SpinHud.scale(width, height) + Math.signum(vertical) * step, 0.5, 2);
 		HygambleClient.markDirty();
 		return true;
 	}

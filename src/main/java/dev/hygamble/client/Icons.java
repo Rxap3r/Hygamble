@@ -3,6 +3,7 @@ package dev.hygamble.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hygamble.core.Catalog;
 import dev.hygamble.pixel.Color;
+import dev.hygamble.pixel.Letters;
 import dev.hygamble.pixel.Sprite;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,6 +39,8 @@ public final class Icons {
 
 	private static final Map<String, Sprite> CACHE = new ConcurrentHashMap<>();
 
+	private static volatile Letters letters;
+
 	private Icons() {
 	}
 
@@ -48,6 +51,7 @@ public final class Icons {
 	/** Forget everything, so a changed resource pack is picked up. */
 	static void clear() {
 		CACHE.clear();
+		letters = null;
 	}
 
 	private static Sprite find(String name) {
@@ -66,6 +70,24 @@ public final class Icons {
 		Sprite sprite = path.isEmpty() ? null : load(path);
 		if (sprite == null) sprite = load(FALLBACK);
 		return sprite != null ? sprite : Sprite.COIN;
+	}
+
+	/** The letters of the active resource packs, or null if they cannot be read. */
+	static Letters letters() {
+		if (letters != null) return letters;
+		Optional<Resource> resource = Minecraft.getInstance().getResourceManager()
+				.getResource(Identifier.withDefaultNamespace("textures/font/ascii.png"));
+		if (resource.isEmpty()) return null;
+		try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+			int[] sheet = new int[128 * 128];
+			for (int i = 0; i < sheet.length; i++) {
+				sheet[i] = image.getPixel((i % 128 * 2 + 1) * image.getWidth() / 256, (i / 128 * 2 + 1) * image.getHeight() / 256);
+			}
+			letters = new Letters(sheet);
+		} catch (IOException e) {
+			HygambleClient.LOGGER.warn("Could not read the font", e);
+		}
+		return letters;
 	}
 
 	private static Sprite load(String texture) {

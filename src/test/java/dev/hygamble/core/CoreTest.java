@@ -2,6 +2,7 @@ package dev.hygamble.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import dev.hygamble.pixel.Letters;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -127,6 +128,19 @@ class CoreTest {
 		assertTrue(Spoilers.isJingle("block.note_block.pling"));
 		assertFalse(Spoilers.isJingle("entity.wither.spawn"));
 		assertFalse(Spoilers.isJingle("entity.player.hurt"));
+	}
+
+	@Test
+	void lettersMeasureAndWrap() {
+		int[] sheet = new int[128 * 128];
+		// An "A" that is five pixels wide.
+		for (int x = 0; x < 5; x++) sheet[('A' / 16 * 8) * 128 + 'A' % 16 * 8 + x] = 0xFFFFFFFF;
+		Letters letters = new Letters(sheet);
+		assertEquals(11, letters.width("AA"));
+		assertTrue(letters.at('A', 4, 0));
+		assertFalse(letters.at('A', 5, 0));
+		assertFalse(letters.at('✯', 0, 0));
+		assertEquals(List.of("AA", "AA AA"), letters.wrap("AA  AA AA", 27).reversed());
 	}
 
 	@Test

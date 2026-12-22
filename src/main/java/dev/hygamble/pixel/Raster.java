@@ -327,6 +327,11 @@ public final class Raster {
 		dot(px, py, (int) Math.max(1, Math.round(size * zoom)), color);
 	}
 
+	/** Sets one pixel in front of everything. */
+	void paint(int x, int y, int color) {
+		if (x >= 0 && y >= 0 && x < width && y < height) pixels[y * width + x] = Color.opaque(color & 0xFFFFFF);
+	}
+
 	private void dot(int left, int top, int size, int color) {
 		for (int py = Math.max(0, top); py < Math.min(height, top + size); py++) {
 			for (int px = Math.max(0, left); px < Math.min(width, left + size); px++) {

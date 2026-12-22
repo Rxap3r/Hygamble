@@ -281,11 +281,11 @@ public final class CasinoScreen extends Screen {
 		if (spin == null) {
 			graphics.centeredText(font, "Play money only. Pick a bet and roll.", width / 2, (top + bottom) / 2 - 4, 0xFFAAAAAA);
 		} else {
-			float scale = Math.min((bottom - top) / (float) Scenes.HEIGHT, 1.5F);
+			float scale = Math.min((bottom - top) / (float) Scenes.STAGE, 1.5F);
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(width / 2F - Scenes.WIDTH * scale / 2, top);
 			graphics.pose().scale(scale, scale);
-			view.extract(graphics, spin, level(), resultColor, 0, Util.getMillis());
+			view.extract(graphics, spin, level(), resultColor, null, 0, Util.getMillis());
 			graphics.pose().popMatrix();
 			if (!spinning()) {
 				graphics.centeredText(font, resultText(), width / 2, height - 42,

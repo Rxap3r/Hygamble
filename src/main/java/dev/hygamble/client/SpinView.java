@@ -1,8 +1,11 @@
 package dev.hygamble.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.Spin;
 import dev.hygamble.core.Theme;
+import dev.hygamble.pixel.Caption;
+import dev.hygamble.pixel.Letters;
 import dev.hygamble.pixel.Raster;
 import dev.hygamble.pixel.Scenes;
 import java.util.concurrent.ExecutionException;
@@ -41,8 +44,12 @@ final class SpinView {
 		id = Identifier.fromNamespaceAndPath(HygambleClient.ID, "spin/" + name);
 	}
 
-	/** Draws the scene with its top left corner at the current origin, one unit per pixel. */
-	void extract(GuiGraphicsExtractor graphics, Spin spin, int level, int color, double exit, long now) {
+	/**
+	 * Draws the scene with its top left corner at the current origin, one unit per pixel.
+	 *
+	 * @param caption name to show below once landed, or null to leave that space out
+	 */
+	void extract(GuiGraphicsExtractor graphics, Spin spin, int level, int color, Caption caption, double exit, long now) {
 		if (texture == null) {
 			texture = new DynamicTexture(() -> id.toString(), new NativeImage(Scenes.WIDTH, Scenes.HEIGHT, true));
 			Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -55,13 +62,21 @@ final class SpinView {
 			pendingSpin = spin;
 			requestedAt = now;
 			pending = WORKER.submit(() ->
-					Scenes.draw(raster, spin, theme, entry -> Icons.get(entry.label()), shownLevel, color, exit, now));
+					Scenes.draw(raster, spin, theme, entry -> Icons.get(entry.label()), shownLevel, color, caption, exit, now));
 		}
 
 		// Until the first picture of a new spin is ready, the texture still holds the previous one.
 		if (shown == spin) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, Scenes.WIDTH, Scenes.HEIGHT, Scenes.WIDTH, Scenes.HEIGHT);
+			int height = caption == null ? Scenes.STAGE : Scenes.HEIGHT;
+			graphics.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, Scenes.WIDTH, height, Scenes.WIDTH, Scenes.HEIGHT);
 		}
+	}
+
+	static Caption caption(DropEvent event) {
+		Letters letters = Icons.letters();
+		if (letters == null) return null;
+		String text = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() + "!" : event.item();
+		return new Caption(letters, text, event.kind() != DropEvent.Kind.DYE);
 	}
 
 	private void upload() {

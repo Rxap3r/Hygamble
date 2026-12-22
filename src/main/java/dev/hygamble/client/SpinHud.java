@@ -13,7 +13,6 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
@@ -127,13 +126,10 @@ public final class SpinHud {
 		}
 
 		begin(graphics);
-		view.extract(graphics, spin, event.level(), event.color(), exit, now);
-		if (landed && exit == 0) {
-			String text = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() : event.item();
-			title(graphics, text, event.color());
-		} else if (!landed && queue.size() > 1) {
+		view.extract(graphics, spin, event.level(), event.color(), SpinView.caption(event), exit, now);
+		if (!landed && queue.size() > 1) {
 			graphics.centeredText(Minecraft.getInstance().font, "+" + (queue.size() - 1) + " more", Scenes.WIDTH / 2,
-					Scenes.HEIGHT + 2, 0xFFAAAAAA);
+					Scenes.STAGE + 2, 0xFFAAAAAA);
 		}
 		graphics.pose().popMatrix();
 	}
@@ -151,23 +147,17 @@ public final class SpinHud {
 		graphics.pose().scale((float) scale, (float) scale);
 	}
 
-	/** The configured size, reduced if it would not fit on the screen. */
+	/**
+	 * The configured size, reduced if it would not fit on the screen, and rounded so that every pixel of the scene
+	 * covers a whole number of real pixels. Otherwise some would come out wider than others.
+	 */
 	static double scale(int width, int height) {
-		return Math.min(HygambleClient.config().hudScale,
-				Math.min(width / (double) Scenes.WIDTH, height / (double) Scenes.HEIGHT));
-	}
-
-	static void title(GuiGraphicsExtractor graphics, String text, int color) {
-		Font font = Minecraft.getInstance().font;
-		float size = Math.min(1.5F, (Scenes.WIDTH - 8F) / Math.max(1, font.width(text)));
-		int half = font.width(text) / 2;
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(Scenes.WIDTH / 2F, Scenes.HEIGHT - 13F);
-		graphics.pose().scale(size, size);
-		graphics.fill(-half - 4, -3, half + 4, 11, 0xB0100C16);
-		graphics.fill(-half - 4, 11, half + 4, 12, 0xFF000000 | color);
-		graphics.centeredText(font, text, 0, 0, 0xFF000000 | color);
-		graphics.pose().popMatrix();
+		double fit = Math.min(width / (double) Scenes.WIDTH, height / (double) Scenes.HEIGHT);
+		double wanted = Math.min(HygambleClient.config().hudScale, fit);
+		int guiScale = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
+		double whole = Math.round(wanted * guiScale) / (double) guiScale;
+		if (whole > fit) whole -= 1.0 / guiScale;
+		return whole > 0 ? whole : wanted;
 	}
 
 	/** A short flash and a lasting glow at the edges of the screen, for the very rarest drops. */
