@@ -1,0 +1,177 @@
+package dev.hygamble.client;
+
+import dev.hygamble.core.CardSpin;
+import dev.hygamble.core.Catalog;
+import dev.hygamble.core.Config;
+import dev.hygamble.core.DiceGame;
+import dev.hygamble.core.DiceSpin;
+import dev.hygamble.core.Entry;
+import dev.hygamble.core.ReelSpin;
+import dev.hygamble.core.SlotGame;
+import dev.hygamble.core.SlotSpin;
+import dev.hygamble.core.Spin;
+import dev.hygamble.core.Weighted;
+import dev.hygamble.pixel.Color;
+import dev.hygamble.pixel.Scenes;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+
+/** Dice, dyes and slots for play money. */
+final class PlayPage extends MenuPage {
+	private static final int SPIN_MILLIS = 3000;
+	private static final long[] BETS = {Config.MIN_BET, 10_000, 100_000, 1_000_000, 10_000_000};
+	private static int betIndex = 1;
+
+	enum Game { DICE, DYES, SLOTS }
+
+	private final Game game;
+	private final SpinView view;
+	private final List<Button> playButtons = new ArrayList<>();
+	private DiceGame diceGame = DiceGame.ARCHFIEND;
+	private Spin spin;
+	private int resultColor;
+	private long bet;
+	private long payout;
+	private boolean announced;
+
+	PlayPage(CasinoScreen menu, Game game) {
+		super(menu);
+		this.game = game;
+		view = menu.view;
+	}
+
+	@Override
+	void init() {
+		playButtons.clear();
+		switch (game) {
+			case DICE -> {
+				playButton(-152, 100, "Roll Archfiend", () -> rollDice(DiceGame.ARCHFIEND));
+				playButton(52, 100, "Roll High Class", () -> rollDice(DiceGame.HIGH_CLASS));
+			}
+			case DYES -> playButton(-152, 100, "Roll a dye", this::rollDye);
+			case SLOTS -> playButton(-152, 100, "Spin", this::rollSlots);
+		}
+		menu.button(width / 2 - 48, height - 30, 18, "-", false, b -> betIndex = Math.max(0, betIndex - 1));
+		menu.button(width / 2 + 30, height - 30, 18, "+", false, b -> betIndex = Math.min(BETS.length - 1, betIndex + 1));
+	}
+
+	/** Does not give the result away while still spinning. */
+	long balance() {
+		return spinning() ? config.coins - payout : config.coins;
+	}
+
+	private void playButton(int offset, int width, String label, Runnable play) {
+		playButtons.add(menu.button(width / 2 + offset, height - 30, width, label, false, b -> play.run()));
+	}
+
+	private void rollDice(DiceGame game) {
+		int face = game.roll(HygambleClient.RANDOM);
+		if (!settle(game.payout(face))) return;
+		diceGame = game;
+		start(new DiceSpin(face, 2600), DiceGame.faceColor(face));
+	}
+
+	private void rollDye() {
+		Catalog.Dye dye = Weighted.pick(Catalog.DYES, Catalog.Dye::weight, HygambleClient.RANDOM);
+		if (!settle(dye.payout())) return;
+		start(new ReelSpin(new Entry(dye.name(), dye.color()), Catalog.dyeEntries(), SPIN_MILLIS, HygambleClient.RANDOM),
+				dye.color());
+	}
+
+	private void rollSlots() {
+		SlotGame.Symbol[] result = SlotGame.roll(HygambleClient.RANDOM);
+		if (!settle(SlotGame.payout(result[0], result[1], result[2]))) return;
+		start(new SlotSpin(Arrays.stream(result).map(SlotGame.Symbol::entry).toList(), SlotGame.ENTRIES, SPIN_MILLIS,
+				HygambleClient.RANDOM), result[1].entry().color());
+	}
+
+	/** The outcome is booked before the animation, so closing the screen cannot dodge a loss. */
+	private boolean settle(double multiplier) {
+		if (spinning()) return false;
+		long stake = BETS[betIndex];
+		long result = config.settle(stake, multiplier);
+		if (result < 0) return false;
+		bet = stake;
+		payout = result;
+		HygambleClient.markDirty();
+		return true;
+	}
+
+	private void start(Spin next, int color) {
+		spin = next;
+		resultColor = color;
+		announced = false;
+		next.start(Util.getMillis());
+	}
+
+	private boolean spinning() {
+		return spin != null && !spin.landed(Util.getMillis());
+	}
+
+	private int level() {
+		return payout >= bet * 10 ? 3 : payout > bet ? 2 : 0;
+	}
+
+	@Override
+	void tick() {
+		boolean spinning = spinning();
+		if (spin != null) {
+			if (spin.pollStep(Util.getMillis())) Sounds.tick();
+			if (!spinning && !announced) {
+				announced = true;
+				Sounds.win(payout > bet ? level() : -1);
+			}
+		}
+		if (!spinning && config.coins < Config.MIN_BET) {
+			config.coins = Config.STARTING_COINS;
+			HygambleClient.markDirty();
+			HygambleClient.show(Component.literal("[Hygamble] You went broke. Here is another million play coins.")
+					.withColor(0xFFAA00));
+		}
+		for (Button button : playButtons) button.active = !spinning && BETS[betIndex] <= config.coins;
+	}
+
+	@Override
+	void extract(GuiGraphicsExtractor graphics) {
+		int top = 63;
+		int bottom = height - 46;
+		int floor = Color.scale(config.theme.panel, 0.55);
+		graphics.fillGradient(left + 6, top, right - 6, bottom, 0xFF000000 | floor,
+				0xFF000000 | Color.mix(config.theme.panel, config.theme.glow, 0.25));
+
+		if (spin == null) {
+			graphics.centeredText(font, "Play money only. Pick a bet and roll.", width / 2, (top + bottom) / 2 - 4, 0xFFAAAAAA);
+		} else {
+			float scale = Math.min((bottom - top) / (float) Scenes.STAGE, 1.5F);
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(width / 2F - Scenes.WIDTH * scale / 2, top);
+			graphics.pose().scale(scale, scale);
+			view.extract(graphics, scale, spin, level(), resultColor, null, 0, Util.getMillis());
+			graphics.pose().popMatrix();
+			if (!spinning()) {
+				graphics.centeredText(font, resultText(), width / 2, height - 42,
+						payout > bet ? 0xFF55FF55 : payout == bet ? 0xFFFFFFFF : 0xFFFF5555);
+			}
+		}
+		graphics.centeredText(font, shortNumber(BETS[betIndex]), width / 2, height - 25, 0xFFFFFFFF);
+	}
+
+	private static String shortNumber(long value) {
+		return "Bet " + (value >= 1_000_000 ? value / 1_000_000 + "M" : value / 1000 + "K");
+	}
+
+	private String resultText() {
+		String what = switch (spin) {
+			case DiceSpin dice -> diceGame.title + " rolled " + dice.result() + ": ";
+			case ReelSpin reel -> reel.winner().label() + ": ";
+			case SlotSpin slots -> "";
+			case CardSpin cards -> "";
+		};
+		return what + (payout == 0 ? "lost your bet" : String.format("paid %,d", payout));
+	}
+}

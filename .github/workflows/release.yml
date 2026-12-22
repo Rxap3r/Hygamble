@@ -1,0 +1,67 @@
+name: Release
+
+# Manual only: Actions -> Release -> Run workflow (branch: main). The owner starts it.
+# Reads the version from the project file and the notes from CHANGELOG.md, tests and builds,
+# then creates the tag and the GitHub release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TAG_PREFIX: "v" # Obsidian plugins need "" (the tag must equal the version in manifest.json)
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # to create the tag and the release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check version and release notes
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "Releases are only made from main."
+          if [ -f manifest.json ]; then version=$(jq -r .version manifest.json)
+          elif [ -f package.json ]; then version=$(jq -r .version package.json)
+          elif [ -f pyproject.toml ]; then
+            version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          elif [ -f gradle.properties ]; then
+            version=$(sed -n 's/^version=//p' gradle.properties | tr -d '[:space:]')
+          else fail "No file with a version found."; fi
+          [ -n "$version" ] && [ "$version" != null ] || fail "The version is empty."
+          tag="$TAG_PREFIX$version"
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null && fail "$tag is already released. Raise the version first."
+          awk -v h="## [$version]" 'index($0, h) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || fail "CHANGELOG.md has no text under '## [$version]'."
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and unit tests
+        run: ./gradlew build --console=plain
+      - name: Play through the mod in a real client
+        run: xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew runClientGameTest --console=plain
+      - name: Collect the file to download
+        run: |
+          mkdir release-files
+          cp "build/libs/hygamble-${TAG#"$TAG_PREFIX"}.jar" release-files/
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" release-files/* \
+            --target "$GITHUB_SHA" \
+            --title "${GITHUB_REPOSITORY#*/} $TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md"
