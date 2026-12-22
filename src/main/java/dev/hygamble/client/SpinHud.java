@@ -59,7 +59,16 @@ public final class SpinHud {
 		if (spin.sinceLanded(now) > REVEAL_MILLIS) queue.remove();
 	}
 
-	/** Returns true if a spin was on screen. */
+	public boolean busy() {
+		return !queue.isEmpty();
+	}
+
+	/** Whether the current spin has landed and its message is in chat. */
+	public boolean revealed() {
+		return busy() && revealed;
+	}
+
+	/** Returns true if a spin was still running. */
 	public boolean skip() {
 		Pending current = queue.peek();
 		if (current == null || !current.spin().started()) return false;
