@@ -17,6 +17,8 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
 | `client/Icons.java`, `client/ItemLooks.java` | Which picture belongs to an item name: the real item, or a similar vanilla one |
 | `tools/item_table.py` | Makes `skyblock_items.tsv`, the item model and skin of every item. Run it again when new items are missing |
+| `client/PriceLoader.java`, `core/Prices.java` | Downloads price lists and finds the price of an item |
+| `core/CountUp.java` | Timing of the coins that count up below a result |
 | `client/HygambleCommand.java` | The `/hygamble` commands |
 | `mixin/` | Hides the HUD and menus during an animation, mutes reward jingles |
 | `src/main/resources/fabric.mod.json` | Name, description, links and icon shown in mod lists |
@@ -30,7 +32,9 @@ Which file does what, for finding things quickly. Update it when files move.
 | What | Where | If it changes |
 |---|---|---|
 | Item models and skins, by item name | `skyblock_items.tsv` | A similar vanilla picture |
-| Price and prize of the dice | `DiceKind` | None: the dice profit would be wrong |
+| Price and prize of the dice, from their description | `DiceKind` | None: the dice profit would be wrong |
+| Purse line on the sidebar, for the exact cost of a roll | `PurseWatch`, `PurseMeter` | 666,666 or 6,666,666 is used |
+| Price lists of Hypixel and hysky.de, and their item ids | `PriceLoader`, `Prices` | No price is shown; tried again after 3 minutes |
 | Chat messages for drops, pets, dyes, dice, fishing and crops | `DropParser` | The message shows up in chat as usual |
 | Dungeon chest and Croesus menu titles, "Open Reward Chest" button | `Dungeon`, `DungeonCards` | The menu opens normally, after 1.5 seconds at most |
 | Sidebar title starts with "SKYBLOCK" | `HygambleClient.active` | The mod stays off; "Only on SkyBlock" can be turned off |

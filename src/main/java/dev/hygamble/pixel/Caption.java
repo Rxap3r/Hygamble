@@ -1,14 +1,17 @@
 package dev.hygamble.pixel;
 
+import dev.hygamble.core.CountUp;
 import dev.hygamble.core.Theme;
 import java.util.List;
 
 /**
  * The name of a drop in chunky raised letters, which flip in one after another.
  *
+ * @param coins what it is worth, counted up below the name, or 0; negative for a loss
+ * @param effects whether the amount may be celebrated
  * @param rainbow whether the highest level may leave the drop's own colour behind; off for dyes
  */
-public record Caption(Letters letters, String text, boolean rainbow) {
+public record Caption(Letters letters, String text, boolean rainbow, long coins, boolean effects) {
 	private static final int DARK = 0x0B0810;
 	/** How far the letters stick out, in pixels. */
 	private static final int DEPTH = 2;
@@ -42,7 +45,49 @@ public record Caption(Letters letters, String text, boolean rainbow) {
 			index += line.length();
 		}
 
+		if (coins != 0 && exit < 0.5) amount(r, cx, top + Math.min(2, lines.size()) * (Letters.HEIGHT * cell + DEPTH + 1) + 1, limit, t);
 		if (level >= 2) glitter(r, cx, top, letters.width(lines.getFirst()) * cell, Letters.HEIGHT * cell * Math.min(2, lines.size()), level, t, exit);
+	}
+
+	private static final int[] AMOUNT_COLORS = {0xE8E4F0, 0x55FF55, 0x55FFFF, 0xFFC83C, 0xFF6CF0};
+
+	/** The coins, counting up. Colour and movement grow with the amount reached so far. */
+	private void amount(Raster r, int cx, int y, int limit, double t) {
+		if (!CountUp.started(t)) return;
+		long shown = CountUp.shown(coins, t);
+		String line = String.format(java.util.Locale.ROOT, "%s%,d coins", coins > 0 ? "+" : "-", Math.abs(shown));
+		int cell = letters.width(line) * 2 <= limit ? 2 : 1;
+		int size = CountUp.size(shown);
+		int color = coins < 0 ? 0xFF5555 : AMOUNT_COLORS[size];
+		double done = CountUp.finished(coins, t);
+		double step = CountUp.sinceStep(coins, t);
+		int dx = 0;
+		int dy = 0;
+		if (effects && coins > 0) {
+			// Hops and flashes with every size it reaches, trembles when large, and flashes once more at the end.
+			if (step >= 0 && step < 0.22) dy = -(int) Math.round(Math.sin(step / 0.22 * Math.PI) * 4);
+			if (done < 0 && size >= 3) dx = (int) Math.round(Math.sin(t * 70) * (size - 2));
+			double flash = Math.max(step < 0 ? 0 : 0.9 - step * 4, done < 0 ? 0 : 1 - done * 2.5);
+			color = Color.mix(color, 0xFFFFFF, Math.clamp(flash, 0, 1));
+			if (done > 0.4 && size >= 3) color = Color.mix(color, 0xFFFFFF, 0.25 + 0.25 * Math.sin(t * 6));
+		}
+		int left = cx - letters.width(line) * cell / 2 + dx;
+		for (int pass = 0; pass < 3; pass++) {
+			int x = left;
+			for (char c : line.toCharArray()) {
+				for (int py = 0; py < Letters.HEIGHT * cell; py++) {
+					for (int px = 0; px < letters.width(c) * cell; px++) {
+						if (!letters.at(c, px / cell, py / cell)) continue;
+						if (pass == 0) {
+							for (int oy = -1; oy <= 2; oy++) for (int ox = -1; ox <= 1; ox++) r.paint(x + px + ox, y + py + dy + oy, DARK);
+						} else {
+							r.paint(x + px, y + py + dy + 2 - pass, pass == 1 ? Color.scale(color, 0.45) : color);
+						}
+					}
+				}
+				x += (letters.width(c) + 1) * cell;
+			}
+		}
 	}
 
 	private void letter(Raster r, char c, int x, int y, int cell, int pass, int index, Theme theme, int color,

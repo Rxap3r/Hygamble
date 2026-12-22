@@ -2,21 +2,27 @@ package dev.hygamble.core;
 
 /** The two real dice on SkyBlock, with what the item description says about coins. The names are saved, so keep them. */
 public enum DiceKind {
-	ARCHFIEND("Archfiend Dice", 666_666, 15_000_000, new int[] {1, 6, 4, 3, 2, 5}),
-	HIGH_CLASS("High Class Archfiend Dice", 6_666_666, 100_000_000, new int[] {3, 4, 2, 5, 6, 1});
+	ARCHFIEND("Archfiend Dice", 666_666, 666_650, 666_749, 15_000_000, new int[] {1, 6, 4, 3, 2, 5}),
+	HIGH_CLASS("High Class Archfiend Dice", 6_666_666, 6_650_000, 6_749_999, 100_000_000, new int[] {3, 4, 2, 5, 6, 1});
 
 	public final String title;
-	/** Coins for one roll. */
+	/** Coins for one roll, until {@link PurseMeter} has measured it. The description says 666.7k and 6.7M. */
 	public final long cost;
 	/** Coins for a six. */
 	public final long prize;
 
+	/** Everything that is written like this in the description. */
+	private final long leastCost;
+	private final long mostCost;
+
 	/** Numbers on the skin of its head: front, back, top, bottom, and the sides left and right of the front. */
 	private final int[] sides;
 
-	DiceKind(String title, long cost, long prize, int[] sides) {
+	DiceKind(String title, long cost, long leastCost, long mostCost, long prize, int[] sides) {
 		this.title = title;
 		this.cost = cost;
+		this.leastCost = leastCost;
+		this.mostCost = mostCost;
 		this.prize = prize;
 		this.sides = sides;
 	}
@@ -31,9 +37,8 @@ public enum DiceKind {
 		throw new IllegalArgumentException("No side with " + number);
 	}
 
-	/** Coins won or lost with one roll. The price of the dice, which a six uses up, is not known. */
-	public long profit(int face) {
-		return (face == 6 ? prize : 0) - cost;
+	public boolean fits(long coins) {
+		return coins >= leastCost && coins <= mostCost;
 	}
 
 	/** A short amount with its sign, such as "+93.3M" or "-666.7k". */

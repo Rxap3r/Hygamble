@@ -41,7 +41,8 @@ git log --oneline origin/main..origin/dev
   treasure still show a mix from different sources.
 - Items with Hypixel's own models (its resource pack is needed), skins downloaded by the game itself, resource
   packs made for SkyBlock.
-- Dice: price and prize (666,666 and 6,666,666 coins a roll, 15M and 100M for a six), and a seven.
+- Dice: whether the purse is read from the real sidebar to measure a roll (666,666 and 6,666,666 until then), and a seven.
+- Prices were downloaded inside the game, but not yet shown for a real drop. Items nobody sells or buys have none.
 - Custom drops from fishing, slayers and dungeons.
 
 ## Known bugs and open questions

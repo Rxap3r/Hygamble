@@ -3,26 +3,34 @@ package dev.hygamble.client;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.DropParser;
 import dev.hygamble.core.ItemMode;
+import dev.hygamble.core.TestDrops;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 final class HygambleCommand {
+	private static final int MAX_SUGGESTIONS = 50;
+
 	private HygambleCommand() {
 	}
 
@@ -55,14 +63,15 @@ final class HygambleCommand {
 					return say(c.getSource(), HygambleClient.reload() ? "Config reloaded" : "Config is invalid, see the log");
 				}))
 				.then(literal("test")
-						.then(test("slots", "PRAY TO RNGESUS DROP! (Warden Heart) (+300 ✯ Magic Find)"))
-						.then(test("reel", "VERY RARE DROP! (Revenant Viscera) (+300 ✯ Magic Find)"))
-						.then(test("pet", "PET DROP! Baby Yeti (+300 ✯ Magic Find)"))
-						.then(test("dye", "WOW! %s found a Necron Dye!"))
-						.then(test("dice", "Your Archfiend Dice rolled a 5! Bonus: +90❤"))
-						.then(test("highclassdice", "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤"))
-						.then(literal("dungeon").executes(c -> dungeon("Necron's Handle"))
-								.then(literal("empty").executes(c -> dungeon(null)))))
+						.then(test("slots", () -> TestDrops.slots(HygambleClient.RANDOM), TestDrops::slots))
+						.then(test("reel", () -> TestDrops.reel(HygambleClient.RANDOM), TestDrops::reel))
+						.then(test("pet", () -> TestDrops.pet(HygambleClient.RANDOM), TestDrops::pet))
+						.then(test("dye", () -> TestDrops.dye(player(), HygambleClient.RANDOM), item -> TestDrops.dye(player(), item)))
+						.then(dice("dice", DiceKind.ARCHFIEND))
+						.then(dice("highclassdice", DiceKind.HIGH_CLASS))
+						.then(literal("dungeon").executes(c -> dungeon(TestDrops.dungeon(HygambleClient.RANDOM)))
+								.then(literal("empty").executes(c -> dungeon(null)))
+								.then(item(c -> dungeon(typed(c))))))
 				.then(items())
 				.then(literal("custom")
 						.then(literal("list").executes(c -> {
@@ -134,14 +143,44 @@ final class HygambleCommand {
 		return 1;
 	}
 
-	private static LiteralArgumentBuilder<FabricClientCommandSource> test(String name, String template) {
-		return literal(name).executes(c -> {
-			String player = Minecraft.getInstance().getUser().getName();
-			String line = template.replace("%s", player);
-			DropEvent event = DropParser.parse(line, player, List.of()).orElseThrow();
-			HygambleClient.hud().preview(event, Component.literal("[Hygamble test] " + line).withColor(event.color()));
-			return 1;
-		});
+	/** A random drop, or the item typed after it. */
+	private static LiteralArgumentBuilder<FabricClientCommandSource> test(String name, Supplier<TestDrops.Line> random,
+			Function<String, TestDrops.Line> chosen) {
+		return literal(name).executes(c -> play(random.get(), name)).then(item(c -> play(chosen.apply(typed(c)), name)));
+	}
+
+	private static RequiredArgumentBuilder<FabricClientCommandSource, String> item(Command<FabricClientCommandSource> command) {
+		return argument("item", StringArgumentType.greedyString()).suggests((c, builder) -> {
+			ItemLooks.search(builder.getRemaining(), MAX_SUGGESTIONS).forEach(builder::suggest);
+			return builder.buildFuture();
+		}).executes(command);
+	}
+
+	/** The typed item, spelled as on SkyBlock if it is known. */
+	private static String typed(CommandContext<FabricClientCommandSource> context) {
+		String name = StringArgumentType.getString(context, "item").strip();
+		return ItemLooks.search(name, 1).stream().filter(name::equalsIgnoreCase).findFirst().orElse(name);
+	}
+
+	/** Rolls any number, or the one that is given. */
+	private static LiteralArgumentBuilder<FabricClientCommandSource> dice(String name, DiceKind kind) {
+		return literal(name).executes(c -> play(TestDrops.dice(kind, 1 + HygambleClient.RANDOM.nextInt(6)), name))
+				.then(argument("number", IntegerArgumentType.integer(1, 7))
+						.executes(c -> play(TestDrops.dice(kind, IntegerArgumentType.getInteger(c, "number")), name)));
+	}
+
+	private static int play(TestDrops.Line line, String kind) {
+		PriceLoader.refresh();
+		DropEvent event = DropParser.parse(line.text(), player(), List.of()).orElseThrow();
+		// A dye would take the slot machine by itself.
+		if (kind.equals("reel")) event = event.with(ItemMode.REEL);
+		HygambleClient.hud().preview(event, Component.literal("[Hygamble test] " + line.text()).withColor(event.color()),
+				PriceLoader.of(event, line.color()));
+		return 1;
+	}
+
+	private static String player() {
+		return Minecraft.getInstance().getUser().getName();
 	}
 
 	private static Config config() {

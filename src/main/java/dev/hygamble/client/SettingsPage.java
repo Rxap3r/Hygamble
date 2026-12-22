@@ -16,7 +16,7 @@ final class SettingsPage extends MenuPage {
 	}
 
 	/** Below this window height the headings are left out, so that every setting fits. */
-	private static final int COMPACT = 258;
+	private static final int COMPACT = 276;
 	private static final String[] SIZES = {"Full screen", "Big", "Small"};
 
 	/** Set after a click on the key setting, until the new key is pressed. */
@@ -47,6 +47,8 @@ final class SettingsPage extends MenuPage {
 				() -> config.onlyOnSkyblock, () -> config.onlyOnSkyblock = !config.onlyOnSkyblock), y);
 		row(SettingRow.action(left + 7, y[0], rowWidth(), "Menu key", this::keyHelp,
 				() -> waiting ? "Press a key..." : keyName(HygambleClient.key()), () -> waiting = !waiting), y);
+		row(SettingRow.toggle(left + 7, y[0], rowWidth(), "Show prices", "Counts up what a drop is worth. Price lists come from Hypixel and hysky.de.",
+				() -> config.prices, () -> config.prices = !config.prices), y);
 	}
 
 	@Override

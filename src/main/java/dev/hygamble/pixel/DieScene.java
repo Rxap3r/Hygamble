@@ -15,6 +15,9 @@ final class DieScene {
 	/** Top left corner on the skin of the sides, in the order of {@link DiceKind#side}. */
 	private static final int[][] SKIN_SIDES = {{8, 8}, {24, 8}, {8, 0}, {16, 0}, {0, 8}, {16, 8}};
 
+	/** Seconds a six stays in the air after it has been rolled. */
+	private static final double LEAP = 0.75;
+
 	private DieScene() {
 	}
 
@@ -33,6 +36,11 @@ final class DieScene {
 			}
 		}
 
+		// A six leaps up once more, turning in the air, and slams down.
+		double leap = won < 0 || spin.result() < 6 ? 1 : Math.min(1, won / LEAP);
+		if (leap < 1) height = 4 * leap * (1 - leap) * 38;
+		double twist = leap >= 1 ? 0 : (1 - Math.pow(1 - leap, 2)) * Math.PI * 4;
+
 		// Rolls to the right and comes to rest just before the spin counts as landed.
 		double left = Math.pow(1 - Math.min(1, progress / 0.94), 2);
 		double h = 16;
@@ -46,7 +54,7 @@ final class DieScene {
 			lowest = Math.max(lowest, spun.apply(1, (corner & 1) * 2 - 1, (corner >> 1 & 1) * 2 - 1, (corner >> 2) * 2 - 1, 0));
 		}
 		double x = -left * 78;
-		Transform t = camera.move(x, 8 - lowest * (h - 1.5) - height, left * 30).rotY(left * 3).rotZ(-left * 11).rotX(left * 7);
+		Transform t = camera.move(x, 8 - lowest * (h - 1.5) - height, left * 30).rotY(left * 3 + twist).rotZ(-left * 11).rotX(left * 7);
 
 		// Opposite faces add up to seven and the result is on top. A rolled 7 replaces the top face.
 		int top = spin.result();

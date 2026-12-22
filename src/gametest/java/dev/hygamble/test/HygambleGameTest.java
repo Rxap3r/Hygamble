@@ -4,11 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hygamble.client.CasinoScreen;
 import dev.hygamble.client.DungeonCards;
 import dev.hygamble.client.HygambleClient;
+import dev.hygamble.client.PriceLoader;
 import dev.hygamble.client.Icons;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceLog;
 import dev.hygamble.core.ItemMode;
+import dev.hygamble.core.Prices;
 import dev.hygamble.core.SlotGame;
 import dev.hygamble.core.Theme;
 import java.util.ArrayList;
@@ -54,6 +57,9 @@ public class HygambleGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			check(!context.computeOnClient(c -> HygambleClient.hud().busy()), "spun outside SkyBlock");
 
+			// Fixed prices, so that the test does not depend on the internet.
+			context.runOnClient(c -> PriceLoader.use(Prices.parse("{\"products\":{}}",
+					"{\"ARCHFIEND_DICE\":1719721.9,\"HIGH_CLASS_ARCHFIEND_DICE\":26076460.25,\"JUDGEMENT_CORE\":97694995}", "{}")));
 			world.getServer().runCommand("/scoreboard objectives add sb dummy \"SKYBLOCK\"");
 			world.getServer().runCommand("/scoreboard objectives setdisplay sidebar sb");
 			world.getServer().runCommand("/scoreboard players set Coins sb 1");
@@ -249,16 +255,53 @@ public class HygambleGameTest implements FabricClientGameTest {
 					"a test drop was counted as a real one");
 
 			check(rolls(context) == 1, "the real roll was not counted, or something else was");
-			command(context, "/hygamble test dice");
+			command(context, "/hygamble test dice 5");
 			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
 			context.waitTicks(16);
 			context.takeScreenshot("16_dice_loss");
 			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
 			check(rolls(context) == 1, "a test roll was counted");
+			check(context.computeOnClient(c -> config().diceLogs.values().iterator().next().diceCost) == 26_076_460,
+					"the used up dice has no price");
+			command(context, "/hygamble test highclassdice 6");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(8);
+			context.takeScreenshot("16_dice_six_a");
+			context.waitTicks(42);
+			context.takeScreenshot("16_dice_six_b");
+			context.waitTicks(35);
+			context.takeScreenshot("16_dice_six_c");
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
+			send(world, "INSANE DROP! (Judgement Core) (+300% ✯ Magic Find)");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(80);
+			context.takeScreenshot("16_price");
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
+			// Every size has to look right, also those that do not fit whole pixels.
+			for (int percent : new int[] {30, 70, 110}) {
+				context.runOnClient(c -> config().hudScale = percent / 100.0);
+				command(context, "/hygamble test reel");
+				context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+				context.waitTicks(16);
+				context.takeScreenshot("19_size_" + percent);
+				context.runOnClient(c -> HygambleClient.hud().clear());
+			}
+			context.runOnClient(c -> config().hudScale = 1);
+			command(context, "/hygamble test slots judgement core");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(16);
+			context.takeScreenshot("20_chosen_item");
+			context.runOnClient(c -> HygambleClient.hud().clear());
 			// Rolls count even if they are not animated.
 			context.runOnClient(c -> config().dice = false);
 			send(world, "Your Archfiend Dice rolled a 2! Bonus: -60❤");
 			context.waitFor(c -> config().diceLogs.size() == 2, TIMEOUT);
+			// The purse on the sidebar tells the exact cost once two rolls agree.
+			purse(context, world, "10,000,000");
+			purse(context, world, "9,333,334");
+			send(world, "Your Archfiend Dice rolled a 3! Bonus: -30❤");
+			purse(context, world, "8,666,668");
+			context.waitFor(c -> Long.valueOf(666_666).equals(config().rollCosts.get(DiceKind.ARCHFIEND)), TIMEOUT);
 
 			command(context, "/hygamble test dungeon");
 			context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
@@ -281,6 +324,15 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> config().wagered) == 40_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}
+	}
+
+	/** Hypixel puts the lines of its sidebar into teams. */
+	private static void purse(ClientGameTestContext context, TestSingleplayerContext world, String coins) {
+		world.getServer().runCommand("/team add purse");
+		world.getServer().runCommand("/team modify purse prefix \"Purse: " + coins + "\"");
+		world.getServer().runCommand("/team join purse line");
+		world.getServer().runCommand("/scoreboard players set line sb 2");
+		context.waitTicks(10);
 	}
 
 	private static void dungeon(ClientGameTestContext context, TestSingleplayerContext world) {

@@ -38,7 +38,7 @@ public record DropEvent(Kind kind, String item, int color, int tier, int face, I
 			case DROP -> new int[] {0, 1, 1, 2, 3}[tier];
 			case PET -> 2;
 			case DYE -> 3;
-			case DICE -> face == 7 ? 3 : face == 6 ? 2 : face > 3 ? 1 : 0;
+			case DICE -> face >= 6 ? 3 : face > 3 ? 1 : 0;
 			case CATCH, CROP -> 0;
 			case TRIGGER -> tier;
 		};

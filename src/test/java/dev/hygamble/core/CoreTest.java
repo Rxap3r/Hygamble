@@ -11,6 +11,7 @@ import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.regex.Pattern;
@@ -311,7 +312,8 @@ class CoreTest {
 				"onlyOnSkyblock", "drops", "pets", "dyes", "dice", "catches", "crops", "customDropsEnabled",
 				"dungeon", "sounds", "minDropTier", "spinMillis", "effects", "focus", "theme", "hudX", "hudY",
 				"hudScale", "small", "smallX", "smallY", "smallScale", "coins", "wagered", "won", "realSpins",
-				"customDrops", "chatTriggers", "itemModes", "seenItems", "history", "unrecognised")));
+				"customDrops", "chatTriggers", "itemModes", "seenItems", "history", "unrecognised", "prices", "diceLogs",
+				"rollCosts")));
 	}
 
 	@Test
@@ -397,8 +399,102 @@ class CoreTest {
 				assertEquals(kind.side(face) ^ 1, kind.side(7 - face));
 			}
 		}
-		assertEquals("+93.3M", DiceKind.coins(DiceKind.HIGH_CLASS.profit(6)));
-		assertEquals("-666.7k", DiceKind.coins(DiceKind.ARCHFIEND.profit(5)));
+		assertEquals("+93.3M", DiceKind.coins(93_333_334));
+		assertEquals("-666.7k", DiceKind.coins(-666_666));
+	}
+
+	@Test
+	void usedUpDiceCountOnceTheirPriceIsKnown() {
+		DiceLog log = new DiceLog();
+		log.add(DiceKind.ARCHFIEND, 6, 666_666);
+		log.add(DiceKind.ARCHFIEND, 7, 666_666);
+		assertFalse(log.price(0, 0));
+		assertEquals(3, log.unpriced());
+		assertTrue(log.price(1_700_000, 42_000_000));
+		assertFalse(log.price(9_000_000, 9_000_000));
+		assertEquals(0, log.unpriced());
+		assertEquals(15_000_000 + 42_000_000 - 2 * 1_700_000 - 2 * 666_666, log.profit());
+	}
+
+	@Test
+	void measuresTheCostOfARollWithThePurse() {
+		assertEquals(1_234_567, PurseMeter.read("Purse: 1,234,567 (+5)"));
+		assertEquals(20, PurseMeter.read("Piggy: 20.4"));
+		assertEquals(-1, PurseMeter.read("Bits: 1,000"));
+		Config config = new Config();
+		config.countRoll(parse("Your Archfiend Dice rolled a 1!").orElseThrow());
+		PurseMeter meter = new PurseMeter(config::learnRollCost);
+		meter.purse(10_000_000, 0);
+		meter.rolled(DiceKind.ARCHFIEND, 1000);
+		meter.purse(9_333_333, 1200);
+		assertEquals(Map.of(), config.rollCosts);
+		// Something else that was bought does not count, whichever arrives first.
+		meter.purse(9_000_000, 20_000);
+		meter.rolled(DiceKind.ARCHFIEND, 20_100);
+		meter.purse(8_333_333, 20_300);
+		assertEquals(Map.of(DiceKind.ARCHFIEND, 666_667L), config.rollCosts);
+		assertEquals(-666_667, config.diceLogs.get(DiceKind.ARCHFIEND).profit());
+	}
+
+	@Test
+	void findsPrices() throws Exception {
+		ItemTable table = ItemTable.read(Files.newInputStream(Path.of("src/main/resources/assets/hygamble/skyblock_items.tsv")));
+		Prices prices = Prices.parse("""
+				{"products":{"NULL_ATOM":{"quick_status":{"sellPrice":10000.004}},
+				"ENCHANTMENT_THUNDERLORD_7":{"quick_status":{"sellPrice":5}},
+				"ENCHANTMENT_ULTIMATE_SOUL_EATER_1":{"quick_status":{"sellPrice":7}}}}""",
+				"{\"HIGH_CLASS_ARCHFIEND_DICE\":26076460.25,\"LVL_1_EPIC_ENDERMAN\":3,\"SNAKE_RUNE_1\":4}",
+				"{\"HIGH_CLASS_ARCHFIEND_DICE\":29000000,\"JUDGEMENT_CORE\":98888888}");
+		assertEquals(26_076_460, price(prices, table, "High Class Archfiend Dice", -1));
+		assertEquals(98_888_888, price(prices, table, "Judgement Core", -1));
+		assertEquals(30_000, price(prices, table, "3x Null Atom", -1));
+		assertEquals(4, price(prices, table, "Snake Rune I", -1));
+		assertEquals(5, price(prices, table, "Thunderlord VII", -1));
+		assertEquals(7, price(prices, table, "Soul Eater I", -1));
+		assertEquals(3, price(prices, table, "Enderman", Prices.rarity(0xAA00AA)));
+		assertEquals(0, price(prices, table, "Enderman", Prices.rarity(0xFFAA00)));
+		assertEquals(25_000, price(prices, table, "25,000 Coins", -1));
+		assertEquals(0, price(prices, table, "Lucky Sock", -1));
+	}
+
+	private static long price(Prices prices, ItemTable table, String item, int rarity) {
+		return prices.of(item, table.find(item).orElse(null), rarity);
+	}
+
+	@Test
+	void coinsCountUpToTheExactAmount() {
+		for (long coins : new long[] {-666_666, 1, 5_000, 26_076_460, 100_000_000, 3_000_000_000L}) {
+			long last = 0;
+			for (int now = 0; now <= CountUp.stay(coins); now += 10) {
+				long shown = CountUp.shown(coins, now / 1000.0);
+				assertTrue(Math.abs(shown) >= Math.abs(last), "went back");
+				last = shown;
+			}
+			assertEquals(coins, last);
+		}
+		assertEquals(0, CountUp.stay(0));
+		assertEquals(4, CountUp.size(100_000_000));
+	}
+
+	@Test
+	void testDropsAreRandomAndUnderstood() {
+		Random random = new Random(1);
+		List<java.util.function.Supplier<TestDrops.Line>> kinds = List.of(() -> TestDrops.slots(random), () -> TestDrops.reel(random),
+				() -> TestDrops.pet(random), () -> TestDrops.dye("Me", random));
+		for (var kind : kinds) {
+			java.util.Set<String> items = new java.util.HashSet<>();
+			for (int i = 0; i < 60; i++) {
+				String line = kind.get().text();
+				items.add(DropParser.parse(line, "Me", List.of()).orElseThrow(() -> new AssertionError(line)).item());
+			}
+			assertTrue(items.size() > 4, "always the same: " + items);
+		}
+		assertEquals("Judgement Core", parse(TestDrops.slots("judgement core").text()).orElseThrow().item());
+		assertTrue(parse(TestDrops.slots("Hyperion").text()).orElseThrow().slots());
+		assertFalse(parse(TestDrops.reel("Hyperion").text()).orElseThrow().slots());
+		assertEquals("Necron Dye", DropParser.parse(TestDrops.dye("Me", "Necron").text(), "Me", List.of()).orElseThrow().item());
+		assertEquals("Scatha", parse(TestDrops.pet("Scatha").text()).orElseThrow().item());
+		for (int face = 1; face <= 7; face++) assertEquals(face, parse(TestDrops.dice(DiceKind.HIGH_CLASS, face).text()).orElseThrow().face());
 	}
 
 	@Test

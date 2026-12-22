@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -40,6 +42,15 @@ public final class ItemTable {
 			}
 		}
 		return table;
+	}
+
+	/** Names that contain the text, whatever its case, those that begin with it first. */
+	public List<String> search(String text, int limit) {
+		String typed = text.strip().toLowerCase(Locale.ROOT);
+		return byName.keySet().stream().filter(n -> n.toLowerCase(Locale.ROOT).contains(typed))
+				.sorted(Comparator.comparing((String n) -> !n.toLowerCase(Locale.ROOT).startsWith(typed))
+						.thenComparingInt(String::length).thenComparing(Comparator.naturalOrder()))
+				.limit(limit).toList();
 	}
 
 	public Optional<Look> find(String item) {

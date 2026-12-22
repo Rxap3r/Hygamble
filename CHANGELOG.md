@@ -20,10 +20,17 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
   screen or covered.
 - Items look like they do on SkyBlock, also with your resource pack and the one from Hypixel. The two Archfiend Dice, dyes
   and pets have their real look too.
+- Every drop shows what it is worth: the coins count up below the name, with bigger effects the higher they get. Items
+  count with their Bazaar price, or their average lowest BIN of the last day. You can turn it off under
+  **Settings → Show prices**; the mod then downloads nothing.
 - A dice roll shows the coins won or lost, and the thrown dice is the one you rolled.
-- New page **History → Dice profit**: rolls, coins spent and won, profit and average per roll, for each kind of dice.
+- A six is celebrated properly: the dice leaps up again, coins pour out and fireworks go off while the win counts up.
+- New page **History → Dice profit**: rolls, what you paid, the price of used up dice, what you won, profit and average
+  per roll, for each kind of dice.
+- The animation can be resized in steps of 10%, from 10% to 200%.
+- Test spins show a random drop each time. Type an item after the command to choose it, such as
+  `/hygamble test slots Judgement Core`, or a number for the dice, such as `/hygamble test highclassdice 6`.
 - `/hygamble test dungeon` plays the dungeon cards without a dungeon, `/hygamble test dungeon empty` without a prize.
-  `/hygamble test highclassdice` rolls the High Class dice.
 - The dice are no longer cut off by an invisible edge while they roll in.
 - Drops from `/hygamble test` no longer show up in the history or the statistics.
 - Long texts no longer run into the buttons next to them.

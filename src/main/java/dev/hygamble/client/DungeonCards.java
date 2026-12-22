@@ -3,6 +3,7 @@ package dev.hygamble.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.Config;
+import dev.hygamble.core.CountUp;
 import dev.hygamble.core.Dungeon;
 import dev.hygamble.core.Dungeon.Loot;
 import dev.hygamble.core.DropParser;
@@ -59,6 +60,8 @@ public final class DungeonCards {
 	private static int settled;
 	private static CardSpin spin;
 	private static Loot prize;
+	/** What the prize is worth, or 0. */
+	private static long coins;
 	private static boolean landed;
 
 	/** Contents already revealed, so going back to a menu does not play again. */
@@ -192,6 +195,7 @@ public final class DungeonCards {
 			Sounds.win(prize == null ? -1 : prize.level());
 			finish();
 		}
+		Sounds.count(coins, spin.sinceLanded(now));
 		if (spin.sinceLanded(now) > stay()) uncover();
 	}
 
@@ -218,6 +222,7 @@ public final class DungeonCards {
 	}
 
 	private static void deal(long now) {
+		coins = prize == null ? 0 : PriceLoader.of(prize.item(), -1);
 		Icons.refresh();
 		Entry entry = prize == null ? null : new Entry(prize.item(), prize.color());
 		if (entry != null) Icons.prepare(List.of(entry));
@@ -284,7 +289,7 @@ public final class DungeonCards {
 	}
 
 	private static int stay() {
-		return prize == null ? BLANK_MILLIS : REVEAL_MILLIS;
+		return prize == null ? BLANK_MILLIS : Math.max(REVEAL_MILLIS, CountUp.stay(coins));
 	}
 
 	private static void click(Screen screen, double x, double y) {
@@ -348,7 +353,8 @@ public final class DungeonCards {
 		Letters letters = Icons.letters();
 		String text = spin.last() < 0 ? PROMPTS[CardSpin.CARDS - spin.left()] : prize == null ? "Nothing this time" : prize.item();
 		VIEW.extract(graphics, scale, spin, level, color,
-				letters == null ? null : new Caption(letters, text, prize != null && !text.endsWith(" Dye")), exit, now);
+				letters == null ? null : new Caption(letters, text, prize != null && !text.endsWith(" Dye"),
+						spin.last() < 0 ? 0 : coins, HygambleClient.config().effects), exit, now);
 		graphics.pose().popMatrix();
 	}
 }

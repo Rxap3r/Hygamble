@@ -38,6 +38,8 @@ public class Config {
 	/** Lowest tier that spins; see {@link DropParser#TIERS}. Plain rare drops are too common to spin by default. */
 	public int minDropTier = 1;
 	public int spinMillis = 4500;
+	/** Show what a drop is worth. Prices are downloaded. */
+	public boolean prices = true;
 
 	/** Big effects such as particles, coins and flashes. */
 	public boolean effects = true;
@@ -45,7 +47,7 @@ public class Config {
 	public boolean focus = true;
 	public Theme theme = Theme.FANTASY;
 	/** Centre of the spin display, as a fraction of the screen. */
-	public static final double MIN_SCALE = 0.25;
+	public static final double MIN_SCALE = 0.1;
 	public double hudX = 0.5;
 	public double hudY = 0.32;
 	public double hudScale = 1;
@@ -180,7 +182,23 @@ public class Config {
 	/** Counts a real roll, whether or not it was animated. */
 	public void countRoll(DropEvent event) {
 		DiceKind kind = DiceKind.of(event.item());
-		diceLogs.computeIfAbsent(kind, k -> new DiceLog()).add(kind, event.face());
+		diceLogs.computeIfAbsent(kind, k -> new DiceLog()).add(kind, event.face(), rollCost(kind));
+	}
+
+	/** Exact coins for one roll as measured with the purse. */
+	public Map<DiceKind, Long> rollCosts = new EnumMap<>(DiceKind.class);
+
+	public long rollCost(DiceKind kind) {
+		return rollCosts.getOrDefault(kind, kind.cost);
+	}
+
+	/** Remembers the exact cost, and corrects the rolls counted so far. Returns false if it was known. */
+	public boolean learnRollCost(DiceKind kind, long coins) {
+		if (Long.valueOf(coins).equals(rollCosts.get(kind))) return false;
+		DiceLog log = diceLogs.get(kind);
+		if (log != null) log.spent += (coins - rollCost(kind)) * log.rolls();
+		rollCosts.put(kind, coins);
+		return true;
 	}
 
 	public static class ChatTrigger {
@@ -236,6 +254,13 @@ public class Config {
 			});
 		}
 		diceLogs = logs;
+		Map<DiceKind, Long> costs = new EnumMap<>(DiceKind.class);
+		if (rollCosts != null) {
+			rollCosts.forEach((kind, coins) -> {
+				if (kind != null && coins != null && kind.fits(coins)) costs.put(kind, coins);
+			});
+		}
+		rollCosts = costs;
 		if (theme == null) theme = Theme.FANTASY;
 		hudX = Math.clamp(hudX, 0, 1);
 		hudY = Math.clamp(hudY, 0, 1);

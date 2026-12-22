@@ -32,6 +32,10 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | Test spins never count in the history or statistics | They are not real drops |
 | 2026-12-22 | Item looks come from a built-in list and are drawn by the game | Follows resource packs; most items are paper with an item model |
 | 2026-12-22 | Dice profit counts only at the reveal, and also without an animation | Must not spoil a roll, but no roll may be missed |
+| 2026-12-22 | Prices are the average lowest BIN of one day, not the current one | On 2,261 items above 1M the current one was off by up to 30% below and 86% above for the middle 96% |
+| 2026-12-22 | Auction prices come from hysky.de | Works and has daily averages; moulberry.codes was down |
+| 2026-12-22 | The mod may download public price lists | Prices were asked for; nothing about the player is sent |
+| 2026-12-22 | The cost of a dice roll is measured with the purse | The description is rounded and other mods disagree |
 | 2026-12-22 | MIT license | Free to use, change and share |
 | 2026-12-22 | Test builds come from a "Build and test" run started by hand | They can be downloaded without a release |
 
@@ -72,7 +76,7 @@ owner picks it. Size: S = small, M = medium, L = large.
 - [ ] Trophy fish, mining finds and other messages the mod doesn't know yet. Collected with the
       "Unrecognised" list. (M)
 - [x] The item's real look, from a built-in list of item models and skins. (L)
-- [ ] Price of the dice themselves in the dice profit, entered by the player. (S)
+- [x] Price of the dice themselves in the dice profit. (S)
 
 ### 1.3: your luck
 
@@ -83,8 +87,7 @@ owner picks it. Size: S = small, M = medium, L = large.
 
 ### Later, needs a decision first
 
-- [ ] Spin by value ("only above 5 million coins"). Needs prices from the internet, which the mod
-      doesn't use so far, so it would be off by default. (L)
+- [ ] Spin by value ("only above 5 million coins"). The prices are there now. (M)
 - [ ] A third design. (L)
 - [ ] Share designs and own drops as a text code. (M)
 

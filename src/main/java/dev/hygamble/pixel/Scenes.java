@@ -1,6 +1,7 @@
 package dev.hygamble.pixel;
 
 import dev.hygamble.core.CardSpin;
+import dev.hygamble.core.CountUp;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.Entry;
 import dev.hygamble.core.ReelSpin;
@@ -14,7 +15,7 @@ public final class Scenes {
 	public static final int WIDTH = 220;
 	/** Height of the animation alone; the name goes below it. */
 	public static final int STAGE = 170;
-	public static final int HEIGHT = 206;
+	public static final int HEIGHT = 224;
 	/** Extra room around the scene of a die, which is thrown in from far left and must not be cut off on its way. */
 	public static final int DIE_SIDE = 64;
 	public static final int DIE_TOP = 48;
@@ -63,7 +64,8 @@ public final class Scenes {
 			case CardSpin cards -> cards(r, cards, theme, icons, level, color, now, time, won, exit);
 		};
 
-		if (level >= 2 && won >= 0 && !(spin instanceof DiceSpin)) coins(r, level, won, 58);
+		if (level >= 2 && won >= 0 && !(spin instanceof DiceSpin)) coins(r, level * 7, 0.7, won, 58);
+		if (won >= 0 && caption != null && caption.effects()) riches(r, theme, caption.coins(), won);
 		r.castShadows();
 		r.outline(OUTLINE);
 		r.bloom(1.1);
@@ -269,10 +271,34 @@ public final class Scenes {
 		}
 	}
 
-	/** Coins burst out and bounce on the ground. */
-	private static void coins(Raster r, int level, double t, double floor) {
-		for (int i = 0; i < level * 7; i++) {
-			double age = t - Color.noise(i, 11) * 0.7;
+	/** While a large amount counts up, coins keep pouring out. The largest end in fireworks. */
+	private static void riches(Raster r, Theme theme, long amount, double won) {
+		int size = CountUp.size(amount);
+		if (size < 2 || !CountUp.started(won)) return;
+		double length = CountUp.length(amount);
+		double since = CountUp.finished(amount, won) + length;
+		coins(r, size * size * 5, length, since, 58);
+		if (size < 3) return;
+		int bursts = size == 3 ? 4 : 9;
+		for (int burst = 0; burst < bursts; burst++) {
+			double age = since - length * 0.55 - burst * 0.32;
+			if (age < 0 || age > 1.1) continue;
+			double x = (Color.noise(burst, 31) - 0.5) * 190;
+			double y = -62 + Color.noise(burst, 32) * 60;
+			int color = theme.particles[burst % theme.particles.length];
+			for (int i = 0; i < 26; i++) {
+				double angle = i * Math.PI * 2 / 26;
+				double reach = (24 + Color.noise(i, 33 + burst) * 22) * (1 - Math.exp(-4 * age));
+				r.spark(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach + 26 * age * age, 60, 2.4 * (1 - age / 1.1) + 0.6,
+						Color.mix(color, 0xFFFFFF, Math.max(0, 0.8 - age * 2)));
+			}
+		}
+	}
+
+	/** Coins burst out and bounce on the ground, all of them within the given seconds. */
+	private static void coins(Raster r, int count, double spread, double t, double floor) {
+		for (int i = 0; i < count; i++) {
+			double age = t - Color.noise(i, 11) * spread;
 			if (age < 0 || age > 2.2) continue;
 			double x = (Color.noise(i, 12) - 0.5) * 150 * age;
 			double z = 42 + Color.noise(i, 13) * 55 * age;

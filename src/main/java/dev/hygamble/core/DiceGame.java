@@ -31,7 +31,8 @@ public enum DiceGame {
 	public static int faceColor(int face) {
 		return switch (face) {
 			case 1, 2, 3 -> 0xFF5555;
-			case 7 -> 0xFFAA00;
+			case 6 -> 0xFFAA00;
+			case 7 -> 0xFF55FF;
 			default -> 0x55FF55;
 		};
 	}

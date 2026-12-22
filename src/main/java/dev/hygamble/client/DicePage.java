@@ -53,8 +53,9 @@ final class DicePage extends MenuPage {
 		graphics.fill(left + 9, y + 10, right - 9, y + 11, menu.line());
 		y += LINE + 2;
 		y = line(graphics, y, "Rolls", logs, l -> String.format("%,d", l.rolls()));
-		y = line(graphics, y, "Coins spent", logs, l -> DiceKind.coins(-l.spent));
-		y = line(graphics, y, "Coins won", logs, l -> DiceKind.coins(l.won));
+		y = line(graphics, y, "Paid to roll", logs, l -> DiceKind.coins(-l.spent));
+		y = line(graphics, y, "Dice used up", logs, l -> l.usedUp() > 0 && l.pricedDice == 0 ? "?" : DiceKind.coins(-l.diceCost));
+		y = line(graphics, y, "Won", logs, l -> DiceKind.coins(l.won));
 		for (int i = 0; i < logs.size(); i++) {
 			money(graphics, y, i, logs.get(i).profit());
 			money(graphics, y + LINE, i, logs.get(i).average());
@@ -62,9 +63,8 @@ final class DicePage extends MenuPage {
 		graphics.text(font, "Profit", left + 9, y, 0xFFFFFFFF);
 		graphics.text(font, "Average per roll", left + 9, y + LINE, 0xFFFFFFFF);
 		y += LINE * 2;
-		y = line(graphics, y, "Sixes", logs, l -> l.rolls() == 0 ? "0"
+		line(graphics, y, "Sixes", logs, l -> l.rolls() == 0 ? "0"
 				: String.format("%,d (%.0f%%)", l.faces[5], l.faces[5] * 100.0 / l.rolls()));
-		line(graphics, y, "Dice used up", logs, l -> String.format("%,d", l.usedUp()));
 	}
 
 	private int line(GuiGraphicsExtractor graphics, int y, String label, List<DiceLog> logs, Function<DiceLog, String> value) {
@@ -91,6 +91,10 @@ final class DicePage extends MenuPage {
 
 	@Override
 	String help(int mouseX, int mouseY) {
-		return "Your real rolls. What you paid for the dice themselves is not included.";
+		int unpriced = total().unpriced();
+		if (unpriced > 0) return "The price of " + unpriced + " used up dice or dyes is not known yet, so it is missing in the profit.";
+		boolean exact = config.diceLogs.keySet().stream().allMatch(config.rollCosts::containsKey);
+		return "Dice count with their average lowest BIN of that day. " + (exact ? "The cost of a roll was measured with your purse."
+				: "A roll counts as 666,666 or 6,666,666 until measured.");
 	}
 }

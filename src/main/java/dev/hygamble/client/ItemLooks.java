@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -51,6 +52,14 @@ final class ItemLooks {
 
 	static void clear() {
 		STACKS.clear();
+	}
+
+	static List<String> search(String text, int limit) {
+		return TABLE.search(text, limit);
+	}
+
+	static Optional<Look> look(String name) {
+		return TABLE.find(name);
 	}
 
 	/** The item itself, or nothing if it is unknown or no resource pack has its model. */

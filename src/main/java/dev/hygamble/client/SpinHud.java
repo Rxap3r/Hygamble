@@ -2,6 +2,7 @@ package dev.hygamble.client;
 
 import dev.hygamble.core.Catalog;
 import dev.hygamble.core.Config;
+import dev.hygamble.core.CountUp;
 import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.DropEvent;
@@ -24,27 +25,36 @@ public final class SpinHud {
 	/** How long the result stays, by level. */
 	private static final int[] REVEAL_MILLIS = {2200, 2500, 3200, 4200};
 	private static final int EXIT_MILLIS = 300;
+	static final double SCALE_STEP = 0.1;
 
-	private record Pending(DropEvent event, Component message, Spin spin, boolean preview) {
+	private record Pending(DropEvent event, Component message, Spin spin, boolean preview, long coins) {
+		/** Milliseconds the result stays. */
+		int stay() {
+			return Math.max(REVEAL_MILLIS[event.level()], CountUp.stay(coins));
+		}
 	}
 
 	private final Queue<Pending> queue = new ArrayDeque<>();
 	private final SpinView view = new SpinView("hud");
 	private boolean revealed;
 
-	/** Returns false when the queue is full. */
-	public boolean enqueue(DropEvent event, Component message) {
-		return enqueue(event, message, false);
+	/**
+	 * Returns false when the queue is full.
+	 *
+	 * @param coins what it is worth, or 0
+	 */
+	public boolean enqueue(DropEvent event, Component message, long coins) {
+		return enqueue(event, message, coins, false);
 	}
 
 	/** Plays a spin that is only a test, so it is left out of the history and statistics. */
-	boolean preview(DropEvent event, Component message) {
-		return enqueue(event, message, true);
+	boolean preview(DropEvent event, Component message, long coins) {
+		return enqueue(event, message, coins, true);
 	}
 
-	private boolean enqueue(DropEvent event, Component message, boolean preview) {
+	private boolean enqueue(DropEvent event, Component message, long coins, boolean preview) {
 		if (queue.size() >= MAX_QUEUE) return false;
-		queue.add(new Pending(event, message, spinFor(event), preview));
+		queue.add(new Pending(event, message, spinFor(event), preview, coins));
 		return true;
 	}
 
@@ -82,7 +92,8 @@ public final class SpinHud {
 			if (!current.preview()) HygambleClient.remember(event);
 			HygambleClient.show(current.message());
 		}
-		if (spin.sinceLanded(now) > REVEAL_MILLIS[current.event().level()]) {
+		Sounds.count(current.coins(), spin.sinceLanded(now));
+		if (spin.sinceLanded(now) > current.stay()) {
 			queue.remove();
 			revealed = false;
 		}
@@ -131,14 +142,14 @@ public final class SpinHud {
 		long now = Util.getMillis();
 		boolean landed = spin.landed(now);
 		double exit = landed
-				? Math.clamp((spin.sinceLanded(now) - REVEAL_MILLIS[event.level()] + EXIT_MILLIS) / (double) EXIT_MILLIS, 0, 1) : 0;
+				? Math.clamp((spin.sinceLanded(now) - current.stay() + EXIT_MILLIS) / (double) EXIT_MILLIS, 0, 1) : 0;
 
 		if (landed && event.level() == 3 && HygambleClient.config().effects && !HygambleClient.config().small) {
 			screenGlow(graphics, event.color(), spin.sinceLanded(now) / 1000.0, 1 - exit);
 		}
 
 		begin(graphics);
-		view.extract(graphics, scale(graphics.guiWidth(), graphics.guiHeight()), spin, event.level(), event.color(), SpinView.caption(event), exit, now);
+		view.extract(graphics, scale(graphics.guiWidth(), graphics.guiHeight()), spin, event.level(), event.color(), SpinView.caption(event, current.coins()), exit, now);
 		if (!landed && queue.size() > 1) {
 			graphics.centeredText(Minecraft.getInstance().font, "+" + (queue.size() - 1) + " more", Scenes.WIDTH / 2,
 					Scenes.STAGE + 2, 0xFFAAAAAA);
@@ -159,14 +170,14 @@ public final class SpinHud {
 		graphics.pose().scale((float) scale, (float) scale);
 	}
 
-	/**
-	 * The configured size, reduced if it would not fit on the screen, and rounded so that every pixel of the scene
-	 * covers a whole number of real pixels. Otherwise some would come out wider than others.
-	 */
+	/** The configured size, or the largest step that fits on the screen. */
 	static double scale(int width, int height) {
-		return wholeScale(HygambleClient.config().spinScale(), width, height);
+		double fit = Math.min(width / (double) Scenes.WIDTH, height / (double) Scenes.HEIGHT);
+		double size = HygambleClient.config().spinScale();
+		return size <= fit ? size : Math.max(Config.MIN_SCALE, Math.floor(fit / SCALE_STEP) * SCALE_STEP);
 	}
 
+	/** Rounded so that every pixel of the scene covers a whole number of real pixels. */
 	static double wholeScale(double size, int width, int height) {
 		double fit = Math.min(width / (double) Scenes.WIDTH, height / (double) Scenes.HEIGHT);
 		double wanted = Math.min(size, fit);

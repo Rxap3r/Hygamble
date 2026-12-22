@@ -107,6 +107,22 @@ public final class Catalog {
 				.findFirst().orElse(UNKNOWN_DYE);
 	}
 
+	public static List<Entry> slayerDrops() {
+		return DROPS;
+	}
+
+	public static List<Entry> pets() {
+		return PETS;
+	}
+
+	public static List<Entry> catches() {
+		return CATCHES;
+	}
+
+	public static List<Entry> crops() {
+		return CROPS;
+	}
+
 	public static List<Entry> dyeEntries() {
 		return DYES.stream().map(d -> new Entry(d.name(), d.color())).toList();
 	}

@@ -3,6 +3,8 @@ package dev.hygamble.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.PurseMeter;
+import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.DropParser;
 import java.io.IOException;
@@ -24,6 +26,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 import org.lwjgl.glfw.GLFW;
@@ -36,6 +39,9 @@ public final class HygambleClient implements ClientModInitializer {
 	public static final Random RANDOM = new Random();
 	private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("hygamble.json");
 	private static final SpinHud HUD = new SpinHud();
+	private static final PurseMeter PURSE = new PurseMeter((kind, coins) -> {
+		if (config().learnRollCost(kind, coins)) markDirty();
+	});
 
 	private static Config config = new Config();
 	private static KeyMapping key;
@@ -65,12 +71,18 @@ public final class HygambleClient implements ClientModInitializer {
 				if (!HUD.skip()) openCasino();
 			}
 			HUD.tick();
+			if (ticks % 5 == 0 && active()) {
+				PriceLoader.refresh();
+				long coins = PurseWatch.read(client.level);
+				if (coins >= 0) PURSE.purse(coins, Util.getMillis());
+			}
 			watchHealth(client.player);
 			// Batch writes; the collection and balance can change often.
 			if (++ticks % 200 == 0) saveIfDirty();
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> {
 			HUD.clear();
+			PURSE.reset();
 			saveIfDirty();
 		}));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> saveIfDirty());
@@ -93,21 +105,37 @@ public final class HygambleClient implements ClientModInitializer {
 			event = Optional.of(event.get().with(config.mode(item)));
 		}
 		if (event.isEmpty()) return true;
+		if (event.get().kind() == DropEvent.Kind.DICE) PURSE.rolled(DiceKind.of(event.get().item()), Util.getMillis());
 		if (!config.wants(event.get())) {
 			countRoll(event.get());
 			return true;
 		}
 
 		// When too many are waiting the message simply shows up as usual.
-		if (HUD.enqueue(event.get(), message)) return false;
+		if (HUD.enqueue(event.get(), message, PriceLoader.of(event.get(), nameColor(message, event.get().item())))) return false;
 		countRoll(event.get());
 		return true;
+	}
+
+	/** Colour of an item's name in a message, given as a style or as an old formatting code, or white. */
+	private static int nameColor(Component message, String item) {
+		return message.visit((style, part) -> {
+			int at = part.indexOf(item);
+			if (at < 0) return Optional.empty();
+			for (int i = part.lastIndexOf('§', at); i >= 0; i = part.lastIndexOf('§', i - 1)) {
+				var format = i + 1 < part.length() ? net.minecraft.ChatFormatting.getByCode(part.charAt(i + 1)) : null;
+				var color = format == null ? null : net.minecraft.network.chat.TextColor.fromLegacyFormat(format);
+				if (color != null) return Optional.of(color.getValue());
+			}
+			return Optional.ofNullable(style.getColor()).map(net.minecraft.network.chat.TextColor::getValue);
+		}, net.minecraft.network.chat.Style.EMPTY).orElse(0xFFFFFF);
 	}
 
 	/** Called when the result can be seen, so that the dice statistics cannot spoil a running roll either. */
 	private static void countRoll(DropEvent event) {
 		if (event.kind() != DropEvent.Kind.DICE) return;
 		config.countRoll(event);
+		PriceLoader.priceDice();
 		markDirty();
 	}
 
@@ -136,7 +164,7 @@ public final class HygambleClient implements ClientModInitializer {
 				.append(Component.literal("CUSTOM DROP! ").withColor(0xFF55FF))
 				.append(Component.literal(drop.name).withColor(drop.color))
 				.append(Component.literal(" (1 in " + drop.oneIn + ", found " + drop.found + ")").withColor(0xAAAAAA));
-		if (!HUD.enqueue(drop.event(), message)) show(message);
+		if (!HUD.enqueue(drop.event(), message, 0)) show(message);
 	}
 
 	/** Called when a real drop is shown, not before, so the recent drops page cannot spoil a running spin. */
