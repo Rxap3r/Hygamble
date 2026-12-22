@@ -36,6 +36,13 @@ tasks.withType(JavaCompile).configureEach {
 	options.encoding = "UTF-8"
 }
 
+// The license asks to be included in every copy.
+jar {
+	from("LICENSE") {
+		rename { "LICENSE_hygamble" }
+	}
+}
+
 test {
 	useJUnitPlatform()
 }

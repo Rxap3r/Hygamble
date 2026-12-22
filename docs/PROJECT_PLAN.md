@@ -44,7 +44,8 @@ owner picks it. Size: S = small, M = medium, L = large.
 - [ ] "Reduced flashing" setting: no white flashes, screen glow or shaking. (S)
 - [ ] First start: a short welcome with the design choice and a test spin. (S)
 - [x] Mod icon and description. (S)
-- [ ] `LICENSE` file, screenshots and a short clip for the download page. (S)
+- [x] MIT license file, also inside the jar. (S)
+- [ ] Screenshots and a short clip for the download page. (S)
 
 ### 1.1: bigger reveals
 

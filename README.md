@@ -40,3 +40,7 @@ Needs JDK 25: `./gradlew build`, then take the jar from `build/libs`.
 
 Early development. Tested in a local world, not on Hypixel yet, so the chat patterns still need checking against real
 messages.
+
+## License
+
+[MIT](LICENSE)
