@@ -3,6 +3,8 @@ package dev.hygamble.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.hygamble.pixel.Letters;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -238,6 +240,18 @@ class CoreTest {
 		config.small = true;
 		config.resetPlace();
 		assertEquals(0.4, config.spinScale());
+	}
+
+	/** Renaming or removing one of these would lose the setting for everyone who has the mod. */
+	@Test
+	void savedSettingsKeepTheirNames() {
+		List<String> names = Stream.of(Config.class.getFields())
+				.filter(f -> !Modifier.isStatic(f.getModifiers())).map(Field::getName).toList();
+		assertTrue(names.containsAll(List.of(
+				"onlyOnSkyblock", "drops", "pets", "dyes", "dice", "catches", "crops", "customDropsEnabled",
+				"dungeon", "sounds", "minDropTier", "spinMillis", "effects", "focus", "theme", "hudX", "hudY",
+				"hudScale", "small", "smallX", "smallY", "smallScale", "coins", "wagered", "won", "realSpins",
+				"customDrops", "chatTriggers", "itemModes", "seenItems", "history")));
 	}
 
 	@Test

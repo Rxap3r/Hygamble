@@ -1,0 +1,35 @@
+# Status
+
+Where the project stands, for the next session. Keep it under one page and replace old text.
+
+**Don't write "released" or "in a pull request" here.** That is out of date the moment the owner
+merges. Look it up instead:
+
+```bash
+git ls-remote --tags origin
+```
+
+```bash
+git log --oneline origin/main..origin/dev
+```
+
+## In progress
+
+- (nothing)
+
+## Next
+
+- Try the mod on Hypixel and correct whatever isn't recognised.
+
+## Not tested on a real device or service
+
+- Hypixel: all chat messages, menu titles and item names. Dungeon menu titles come from another
+  open-source mod, everything else was written from memory.
+- Sound, and muting reward jingles. A jingle that arrives before the chat message can't be muted.
+- Smoothness on a normal gaming PC. If drawing is too slow, the detail halves from the next spin on.
+- Custom drops from fishing, slayers and dungeons.
+
+## Known bugs and open questions
+
+- With small spins, a new item can be seen in the inventory before the spin is over.
+- The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.

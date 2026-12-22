@@ -1,0 +1,35 @@
+# Architecture
+
+Which file does what, for finding things quickly. Update it when files move.
+
+| File or folder | Purpose |
+|---|---|
+| `core/` | Pure logic without Minecraft: chat patterns (`DropParser`), saved settings (`Config`), item lists (`Catalog`), odds, and the timing of each animation (`Spin` and its kinds) |
+| `core/Dungeon.java` | Recognises dungeon menus and decides which loot is great |
+| `pixel/` | The small 3D renderer (`Raster`), what is drawn (`Scenes`), item pictures (`Sprite`) and the animated names (`Caption`, `Letters`) |
+| `client/HygambleClient.java` | Entry point: chat messages, key, ticking, saving |
+| `client/SpinHud.java` | Queue of drops waiting to spin; releases the chat message after each one |
+| `client/SpinView.java` | Draws scenes on a background thread and puts them on screen |
+| `client/DungeonCards.java` | Card game that covers dungeon reward menus |
+| `client/CasinoScreen.java` | The menu; `SettingRow`, `SubTab` and `ThemedButton` are its parts |
+| `client/MoveScreen.java` | Moves and resizes the animation |
+| `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
+| `client/Icons.java` | Which picture belongs to an item name |
+| `mixin/` | Hides the HUD and menus during an animation, mutes reward jingles |
+| `src/test/` | Unit tests |
+| `src/gametest/` | Plays through the mod in a real client and saves screenshots |
+
+`core`, `pixel`, `client` and `mixin` are in `src/main/java/dev/hygamble/`.
+
+## Undocumented parts of the host
+
+| What | Where | If it changes |
+|---|---|---|
+| Chat messages for drops, pets, dyes, dice, fishing and crops | `DropParser` | The message shows up in chat as usual |
+| Dungeon chest and Croesus menu titles, "Open Reward Chest" button | `Dungeon`, `DungeonCards` | The menu opens normally, after 1.5 seconds at most |
+| Sidebar title starts with "SKYBLOCK" | `HygambleClient.active` | The mod stays off; "Only on SkyBlock" can be turned off |
+| End of a dungeon run is announced by "> EXTRA STATS <" | `ActivityTracker` | Cards also reset when the world changes |
+
+## Cloud environment
+
+`hygamble`: allows the Fabric Maven and Mojang download hosts and installs JDK 25.
