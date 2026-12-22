@@ -234,7 +234,7 @@ public class HygambleGameTest implements FabricClientGameTest {
 
 			context.getInput().pressKey(InputConstants.KEY_T);
 			context.waitForScreen(ChatScreen.class);
-			context.getInput().typeChars("/gamble");
+			context.getInput().typeChars("/hygamble");
 			context.getInput().pressKey(InputConstants.KEY_RETURN);
 			context.waitForScreen(CasinoScreen.class);
 			context.waitTicks(5);

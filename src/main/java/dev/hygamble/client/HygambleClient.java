@@ -56,7 +56,7 @@ public final class HygambleClient implements ClientModInitializer {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id,
 				(graphics, delta) -> HUD.extract(graphics));
 		ClientReceiveMessageEvents.ALLOW_GAME.register(HygambleClient::onMessage);
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> GambleCommand.register(dispatcher));
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> HygambleCommand.register(dispatcher));
 		ActivityTracker.register();
 		DungeonCards.register();
 

@@ -43,7 +43,7 @@ public final class SpinHud {
 		if (event.kind() == DropEvent.Kind.DICE) return new DiceSpin(event.face(), Math.max(1000, millis * 2 / 3));
 
 		Entry winner = new Entry(event.item(), event.color());
-		List<Entry> fillers = Catalog.fillers(event.kind());
+		List<Entry> fillers = Catalog.fillers(event);
 		// Frequent drops get the short version.
 		return event.slots() ? SlotSpin.jackpot(winner, fillers, millis, HygambleClient.RANDOM)
 				: new ReelSpin(winner, fillers, Math.max(500, millis * 3 / 5), HygambleClient.RANDOM);

@@ -37,6 +37,8 @@ git log --oneline origin/main..origin/dev
 - The Release workflow. It only runs from `main`.
 - Sound, and muting reward jingles. A jingle that arrives before the chat message can't be muted.
 - Smoothness on a normal gaming PC. If drawing is too slow, the detail halves from the next spin on.
+- Which items belong to which slayer boss (lists in `Catalog`), written from memory. Pets and fishing
+  treasure still show a mix from different sources.
 - Custom drops from fishing, slayers and dungeons.
 
 ## Known bugs and open questions

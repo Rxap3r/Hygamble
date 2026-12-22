@@ -21,13 +21,13 @@ Press `G` to open the menu, or to skip a running animation. `G` is only the defa
 
 | Command | Effect |
 | --- | --- |
-| `/gamble` | Open the casino and settings |
-| `/gamble test drop\|common\|pet\|dye\|dice` | Preview a spin |
-| `/gamble custom add <source> <oneIn> <name>` | Add a custom drop |
-| `/gamble item auto\|off\|reel\|slots <item>` | Set the animation of one item |
-| `/gamble custom list`, `/gamble custom remove <name>` | Manage custom drops |
-| `/gamble custom slots <name>`, `/gamble custom reel <name>` | Choose the animation of a custom drop |
-| `/gamble stats`, `/gamble reload` | Statistics, re-read the config |
+| `/hygamble` | Open the casino and settings |
+| `/hygamble test slots\|reel\|pet\|dye\|dice` | Preview a spin |
+| `/hygamble custom add <source> <oneIn> <name>` | Add a custom drop |
+| `/hygamble item auto\|off\|reel\|slots <item>` | Set the animation of one item |
+| `/hygamble custom list`, `/hygamble custom remove <name>` | Manage custom drops |
+| `/hygamble custom slots <name>`, `/hygamble custom reel <name>` | Choose the animation of a custom drop |
+| `/hygamble stats`, `/hygamble reload` | Statistics, re-read the config |
 
 `config/hygamble.json` also takes `chatTriggers`: a `regex` (capture group 1 is the item name), a `label`, a `color` and `slots` (true for the slot machine).
 

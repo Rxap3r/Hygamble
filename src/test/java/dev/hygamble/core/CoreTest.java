@@ -342,4 +342,17 @@ class CoreTest {
 		assertThrows(java.io.IOException.class, () -> Config.load(file));
 		assertTrue(Files.exists(dir.resolve("c.json.broken")));
 	}
+
+	@Test
+	void fillersComeFromTheSameSourceAsTheDrop() {
+		List<String> zombie = fillerNames("VERY RARE DROP! (3x Revenant Viscera) (+300 ✯ Magic Find)");
+		assertTrue(zombie.contains("Warden Heart"));
+		assertFalse(zombie.contains("Judgement Core"));
+		assertTrue(fillerNames("CRAZY RARE DROP! (Spirit Rune I)").contains("Overflux Capacitor"));
+		assertFalse(fillerNames("RARE DROP! Something New").isEmpty());
+	}
+
+	private static List<String> fillerNames(String line) {
+		return Catalog.fillers(DropParser.parse(line, "Me", List.of()).orElseThrow()).stream().map(Entry::label).toList();
+	}
 }

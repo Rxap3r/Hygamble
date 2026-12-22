@@ -27,6 +27,8 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | The Dark Fantasy machine says FORTUNE | It stands for every drop, not only Archfiend Dice |
 | 2026-12-22 | The menu key can be changed; G is only the default, and texts say so | G may be taken by something else |
 | 2026-12-22 | Unknown chat lines are only collected and copied by hand | Nothing leaves the computer by itself |
+| 2026-12-22 | The command is `/hygamble`; previews are named after what they show (`reel`, `slots`) | `/gamble` was too generic, "common" was unclear |
+| 2026-12-22 | Items passing by come from the same source as the drop | Items that can't drop there are confusing |
 | 2026-12-22 | MIT license | Free to use, change and share |
 | 2026-12-22 | Test builds come from a "Build and test" run started by hand | They can be downloaded without a release |
 

@@ -22,8 +22,8 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-final class GambleCommand {
-	private GambleCommand() {
+final class HygambleCommand {
+	private HygambleCommand() {
 	}
 
 	static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -40,7 +40,7 @@ final class GambleCommand {
 							}))));
 		}
 
-		dispatcher.register(literal("gamble")
+		dispatcher.register(literal("hygamble")
 				.executes(c -> {
 					// The chat screen closes after the command returns and would close ours with it.
 					Minecraft.getInstance().schedule(HygambleClient::openCasino);
@@ -55,8 +55,8 @@ final class GambleCommand {
 					return say(c.getSource(), HygambleClient.reload() ? "Config reloaded" : "Config is invalid, see the log");
 				}))
 				.then(literal("test")
-						.then(test("drop", "PRAY TO RNGESUS DROP! (Warden Heart) (+300 ✯ Magic Find)"))
-						.then(test("common", "RARE DROP! Enchanted Diamond (+300 ✯ Magic Find)"))
+						.then(test("slots", "PRAY TO RNGESUS DROP! (Warden Heart) (+300 ✯ Magic Find)"))
+						.then(test("reel", "VERY RARE DROP! (Revenant Viscera) (+300 ✯ Magic Find)"))
 						.then(test("pet", "PET DROP! Baby Yeti (+300 ✯ Magic Find)"))
 						.then(test("dye", "WOW! %s found a Necron Dye!"))
 						.then(test("dice", "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤")))
@@ -72,7 +72,7 @@ final class GambleCommand {
 						.then(style("slots", true))
 						.then(style("reel", false))
 						.then(literal("remove").then(argument("name", StringArgumentType.greedyString())
-								.suggests(GambleCommand::suggestDrops)
+								.suggests(HygambleCommand::suggestDrops)
 								.executes(c -> {
 									String name = StringArgumentType.getString(c, "name").strip();
 									boolean removed = config().customDrops.removeIf(d -> d.name.equalsIgnoreCase(name));
@@ -102,7 +102,7 @@ final class GambleCommand {
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> style(String name, boolean slots) {
-		return literal(name).then(argument("name", StringArgumentType.greedyString()).suggests(GambleCommand::suggestDrops)
+		return literal(name).then(argument("name", StringArgumentType.greedyString()).suggests(HygambleCommand::suggestDrops)
 				.executes(c -> {
 					String drop = StringArgumentType.getString(c, "name").strip();
 					boolean known = false;

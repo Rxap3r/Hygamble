@@ -2,6 +2,7 @@ package dev.hygamble.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -34,14 +35,33 @@ public final class Catalog {
 				"Pearlescent", 0x115555);
 	}
 
-	private static final List<Entry> DROPS = List.of(
-			new Entry("Necron's Handle", 0xAA00AA), new Entry("Judgement Core", 0xFFAA00),
-			new Entry("Warden Heart", 0xFFAA00), new Entry("Overflux Capacitor", 0xAA00AA),
-			new Entry("Scythe Blade", 0xFFAA00), new Entry("Digested Mosquito", 0xFFAA00),
-			new Entry("Shard of the Shredded", 0xAA00AA), new Entry("Beheaded Horror", 0xAA00AA),
-			new Entry("Null Atom", 0x5555FF), new Entry("Revenant Viscera", 0x5555FF),
-			new Entry("Foul Flesh", 0x5555FF), new Entry("Undead Catalyst", 0x5555FF),
-			new Entry("Enchanted Bone", 0x55FF55), new Entry("Rotten Flesh", 0xAAAAAA));
+	/** What drops together, one list per slayer boss, so a reel never shows items that cannot come from the same place. */
+	private static final List<List<Entry>> SLAYERS = List.of(
+			// Zombie
+			List.of(new Entry("Revenant Flesh", 0x55FF55), new Entry("Foul Flesh", 0x5555FF),
+					new Entry("Undead Catalyst", 0x5555FF), new Entry("Revenant Viscera", 0x5555FF),
+					new Entry("Revenant Catalyst", 0xAA00AA), new Entry("Snake Rune", 0xAA00AA),
+					new Entry("Beheaded Horror", 0xAA00AA), new Entry("Shard of the Shredded", 0xAA00AA),
+					new Entry("Scythe Blade", 0xFFAA00), new Entry("Warden Heart", 0xFFAA00)),
+			// Spider
+			List.of(new Entry("Tarantula Web", 0x55FF55), new Entry("Spider Catalyst", 0x5555FF),
+					new Entry("Bite Rune", 0x5555FF), new Entry("Fly Swatter", 0xAA00AA),
+					new Entry("Tarantula Talisman", 0xAA00AA), new Entry("Digested Mosquito", 0xFFAA00)),
+			// Wolf
+			List.of(new Entry("Wolf Tooth", 0x55FF55), new Entry("Hamster Wheel", 0x5555FF),
+					new Entry("Spirit Rune", 0x5555FF), new Entry("Couture Rune", 0xAA00AA),
+					new Entry("Red Claw Egg", 0xAA00AA), new Entry("Overflux Capacitor", 0xFFAA00)),
+			// Enderman
+			List.of(new Entry("Null Sphere", 0x55FF55), new Entry("Null Atom", 0x5555FF),
+					new Entry("Transmission Tuner", 0xAA00AA), new Entry("Pocket Espresso Machine", 0xAA00AA),
+					new Entry("Handy Blood Chalice", 0x5555FF), new Entry("Sinful Dice", 0xAA00AA),
+					new Entry("Exceedingly Rare Ender Artifact Upgrader", 0xFFAA00), new Entry("Judgement Core", 0xFFAA00)),
+			// Blaze
+			List.of(new Entry("Derelict Ashe", 0x55FF55), new Entry("Lavatears Rune", 0x5555FF),
+					new Entry("Wisp's Ice-Flavored Water", 0x5555FF), new Entry("Archfiend Dice", 0xAA00AA),
+					new Entry("High Class Archfiend Dice", 0xFFAA00)));
+	/** For drops whose source is not known. */
+	private static final List<Entry> DROPS = SLAYERS.stream().flatMap(List::stream).toList();
 	private static final List<Entry> PETS = List.of(
 			new Entry("Ender Dragon", 0xFFAA00), new Entry("Baby Yeti", 0xFFAA00),
 			new Entry("Scatha", 0xFFAA00), new Entry("Tarantula", 0xAA00AA),
@@ -53,7 +73,7 @@ public final class Catalog {
 			new Entry("Lily Pad", 0xAAAAAA), new Entry("Clay Ball", 0xAAAAAA));
 	private static final List<Entry> CROPS = List.of(
 			new Entry("Cropie", 0x5555FF), new Entry("Squash", 0xAA00AA),
-			new Entry("Fermento", 0xFFAA00), new Entry("Wheat", 0xAAAAAA), new Entry("Carrot", 0xAAAAAA));
+			new Entry("Fermento", 0xFFAA00));
 
 	/** Dungeon loot that gets the full show. */
 	public static final Set<String> DUNGEON_BEST = Set.of("Necron's Handle", "Implosion", "Shadow Warp", "Wither Shield",
@@ -91,13 +111,19 @@ public final class Catalog {
 		return DYES.stream().map(d -> new Entry(d.name(), d.color())).toList();
 	}
 
-	public static List<Entry> fillers(DropEvent.Kind kind) {
-		return switch (kind) {
+	public static List<Entry> fillers(DropEvent event) {
+		return switch (event.kind()) {
 			case PET -> PETS;
 			case DYE -> dyeEntries();
 			case CATCH -> CATCHES;
 			case CROP -> CROPS;
-			default -> DROPS;
+			default -> SLAYERS.stream().filter(items -> items.stream().anyMatch(i -> contains(event.item(), i.label())))
+					.findFirst().orElse(DROPS);
 		};
+	}
+
+	/** Ignores additions such as the "3x " in front or the level after a rune. */
+	private static boolean contains(String item, String name) {
+		return item.toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT));
 	}
 }
