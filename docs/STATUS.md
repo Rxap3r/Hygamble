@@ -39,6 +39,9 @@ git log --oneline origin/main..origin/dev
 - Smoothness on a normal gaming PC. If drawing is too slow, the detail halves from the next spin on.
 - Which items belong to which slayer boss (lists in `Catalog`), written from memory. Pets and fishing
   treasure still show a mix from different sources.
+- Items with Hypixel's own models (its resource pack is needed), skins downloaded by the game itself, resource
+  packs made for SkyBlock.
+- Dice: price and prize (666,666 and 6,666,666 coins a roll, 15M and 100M for a six), and a seven.
 - Custom drops from fishing, slayers and dungeons.
 
 ## Known bugs and open questions
@@ -46,4 +49,4 @@ git log --oneline origin/main..origin/dev
 - With small spins, a new item can be seen in the inventory before the spin is over.
 - The first dungeon chest and the same run's page at Croesus both play, as they can't be matched.
 - The supported Minecraft version is in `gradle.properties` and also in `fabric.mod.json`; change both.
-- `Scenes.java` and `Raster.java` are just over 400 lines; split `Scenes.java` before adding another scene.
+- `Raster.java` is just over 400 lines.

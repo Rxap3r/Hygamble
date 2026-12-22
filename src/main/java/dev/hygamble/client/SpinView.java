@@ -1,8 +1,11 @@
 package dev.hygamble.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.DropEvent;
+import dev.hygamble.core.ReelSpin;
+import dev.hygamble.core.SlotSpin;
 import dev.hygamble.core.Spin;
 import dev.hygamble.core.Theme;
 import dev.hygamble.pixel.Caption;
@@ -71,6 +74,8 @@ final class SpinView {
 			// Only between spins, as changing it blanks the picture for a moment.
 			if (drawMillis > SLOW_MILLIS) maxDetail = Math.max(1, detail / 2);
 			fitted = spin;
+			if (spin instanceof ReelSpin reel) WORKER.execute(() -> Icons.prepare(reel.tiles()));
+			if (spin instanceof SlotSpin slots) WORKER.execute(() -> Icons.prepare(slots.tiles()));
 		}
 		int dots = 1;
 		if (!(spin instanceof DiceSpin)) {
@@ -133,7 +138,7 @@ final class SpinView {
 	static Caption caption(DropEvent event) {
 		Letters letters = Icons.letters();
 		if (letters == null) return null;
-		String text = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() + "!" : event.item();
+		String text = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() + "! " + DiceKind.coins(DiceKind.of(event.item()).profit(event.face())) : event.item();
 		return new Caption(letters, text, event.kind() != DropEvent.Kind.DYE);
 	}
 

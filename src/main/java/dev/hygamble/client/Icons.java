@@ -2,6 +2,7 @@ package dev.hygamble.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hygamble.core.Catalog;
+import dev.hygamble.core.Entry;
 import dev.hygamble.pixel.Color;
 import dev.hygamble.pixel.Letters;
 import dev.hygamble.pixel.Sprite;
@@ -12,8 +13,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.world.item.ItemStack;
 
 /** Finds a picture for a SkyBlock item by name, using the textures of the active resource packs. Safe from any thread. */
 public final class Icons {
@@ -54,17 +58,42 @@ public final class Icons {
 	private static final Map<String, Sprite> CACHE = new ConcurrentHashMap<>();
 
 	private static volatile Letters letters;
+	private static String packs = "";
 
 	private Icons() {
 	}
 
 	public static Sprite get(String name) {
-		return CACHE.computeIfAbsent(name, Icons::find);
+		Sprite known = CACHE.get(name);
+		if (known != null) return known;
+		Sprite drawn = null;
+		ItemStack stack = ItemLooks.stack(name).orElse(null);
+		if (stack != null && stack.has(DataComponents.PROFILE)) {
+			// Until the skin is there, a drawn picture stands in.
+			ItemLooks.head(stack, head -> CACHE.put(name, head));
+		} else if (stack != null) {
+			drawn = ItemLooks.texture(stack).map(Icons::load).orElse(null);
+		}
+		CACHE.putIfAbsent(name, drawn != null ? drawn : find(name));
+		return CACHE.get(name);
+	}
+
+	/** Loads pictures in advance, so that they are there when the animation needs them. */
+	static void prepare(Iterable<Entry> entries) {
+		for (Entry entry : entries) get(entry.label());
+	}
+
+	/** Forgets everything if the resource packs have changed, also those of the server. */
+	static void refresh() {
+		String now = Minecraft.getInstance().getResourceManager().listPacks().map(PackResources::packId).toList().toString();
+		if (!now.equals(packs)) clear();
+		packs = now;
 	}
 
 	/** Forget everything, so a changed resource pack is picked up. */
 	static void clear() {
 		CACHE.clear();
+		ItemLooks.clear();
 		letters = null;
 	}
 
@@ -109,16 +138,23 @@ public final class Icons {
 
 	private static Sprite load(String texture) {
 		for (String folder : new String[] {"item", "block"}) {
-			Optional<Resource> resource = Minecraft.getInstance().getResourceManager()
-					.getResource(Identifier.withDefaultNamespace("textures/" + folder + "/" + texture + ".png"));
-			if (resource.isEmpty()) continue;
-			try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
-				return sample(image);
-			} catch (IOException e) {
-				HygambleClient.LOGGER.warn("Could not read the texture of {}", texture, e);
-			}
+			Sprite sprite = load(Identifier.withDefaultNamespace(folder + "/" + texture));
+			if (sprite != null) return sprite;
 		}
 		return null;
+	}
+
+	/** @param texture path below "textures", without ".png" */
+	private static Sprite load(Identifier texture) {
+		Optional<Resource> resource = Minecraft.getInstance().getResourceManager()
+				.getResource(texture.withPath(path -> "textures/" + path + ".png"));
+		if (resource.isEmpty()) return null;
+		try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+			return sample(image);
+		} catch (IOException e) {
+			HygambleClient.LOGGER.warn("Could not read the texture {}", texture, e);
+			return null;
+		}
 	}
 
 	/** Shrinks high-resolution packs to 16x16 and takes the first frame of animated textures. */

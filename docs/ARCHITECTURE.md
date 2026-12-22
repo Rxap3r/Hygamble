@@ -6,7 +6,7 @@ Which file does what, for finding things quickly. Update it when files move.
 |---|---|
 | `core/` | Pure logic without Minecraft: chat patterns (`DropParser`), saved settings (`Config`), item lists (`Catalog`), odds, and the timing of each animation (`Spin` and its kinds) |
 | `core/Dungeon.java` | Recognises dungeon menus and decides which loot is great |
-| `pixel/` | The small 3D renderer (`Raster`), what is drawn (`Scenes`, `SlotScene`), item pictures (`Sprite`) and the animated names (`Caption`, `Letters`) |
+| `pixel/` | The small 3D renderer (`Raster`), what is drawn (`Scenes`, `SlotScene`, `DieScene`), item pictures (`Sprite`) and the animated names (`Caption`, `Letters`) |
 | `client/HygambleClient.java` | Entry point: chat messages, key, ticking, saving |
 | `client/SpinHud.java` | Queue of drops waiting to spin; releases the chat message after each one |
 | `client/SpinView.java` | Draws scenes on a background thread and puts them on screen |
@@ -15,7 +15,8 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/*Page.java` | One file per menu page, all based on `MenuPage`; `SettingRow`, `SubTab` and `ThemedButton` are their parts |
 | `client/MoveScreen.java` | Moves and resizes the animation |
 | `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
-| `client/Icons.java` | Which picture belongs to an item name |
+| `client/Icons.java`, `client/ItemLooks.java` | Which picture belongs to an item name: the real item, or a similar vanilla one |
+| `tools/item_table.py` | Makes `skyblock_items.tsv`, the item model and skin of every item. Run it again when new items are missing |
 | `client/HygambleCommand.java` | The `/hygamble` commands |
 | `mixin/` | Hides the HUD and menus during an animation, mutes reward jingles |
 | `src/main/resources/fabric.mod.json` | Name, description, links and icon shown in mod lists |
@@ -28,6 +29,8 @@ Which file does what, for finding things quickly. Update it when files move.
 
 | What | Where | If it changes |
 |---|---|---|
+| Item models and skins, by item name | `skyblock_items.tsv` | A similar vanilla picture |
+| Price and prize of the dice | `DiceKind` | None: the dice profit would be wrong |
 | Chat messages for drops, pets, dyes, dice, fishing and crops | `DropParser` | The message shows up in chat as usual |
 | Dungeon chest and Croesus menu titles, "Open Reward Chest" button | `Dungeon`, `DungeonCards` | The menu opens normally, after 1.5 seconds at most |
 | Sidebar title starts with "SKYBLOCK" | `HygambleClient.active` | The mod stays off; "Only on SkyBlock" can be turned off |

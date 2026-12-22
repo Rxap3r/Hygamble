@@ -41,7 +41,7 @@ public final class Catalog {
 			List.of(new Entry("Revenant Flesh", 0x55FF55), new Entry("Foul Flesh", 0x5555FF),
 					new Entry("Undead Catalyst", 0x5555FF), new Entry("Revenant Viscera", 0x5555FF),
 					new Entry("Revenant Catalyst", 0xAA00AA), new Entry("Snake Rune", 0xAA00AA),
-					new Entry("Beheaded Horror", 0xAA00AA), new Entry("Shard of the Shredded", 0xAA00AA),
+					new Entry("Beheaded Horror", 0xAA00AA), new Entry("Shredded Sinew", 0xAA00AA),
 					new Entry("Scythe Blade", 0xFFAA00), new Entry("Warden Heart", 0xFFAA00)),
 			// Spider
 			List.of(new Entry("Tarantula Web", 0x55FF55), new Entry("Spider Catalyst", 0x5555FF),
@@ -93,7 +93,7 @@ public final class Catalog {
 			"Griffin Feather", "Handy Blood Chalice", "High Class Archfiend Dice", "Archfiend Dice", "Hound",
 			"Judgement Core", "Kelly's T-Shirt", "Minos Relic", "Necron's Handle", "Null Atom", "Overflux Capacitor",
 			"Plasma", "Pocket Espresso Machine", "Red Claw Egg", "Revenant Catalyst", "Revenant Viscera",
-			"Scatha", "Scythe Blade", "Severed Hand", "Shard of the Shredded", "Shriveled Wasp", "Sinful Dice",
+			"Scatha", "Scythe Blade", "Severed Hand", "Shredded Sinew", "Shriveled Wasp", "Sinful Dice",
 			"Snake Rune", "Sorrow", "Spirit Rune", "Squash", "Tarantula", "Tarantula Talisman", "Transmission Tuner",
 			"Undead Catalyst", "Volta", "Warden Heart", "Washed-up Souvenir", "Wisp's Ice-Flavored Water"),
 			DUNGEON_BEST.stream(), DUNGEON_GREAT.stream()).flatMap(s -> s)

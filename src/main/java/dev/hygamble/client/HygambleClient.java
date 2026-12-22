@@ -92,11 +92,23 @@ public final class HygambleClient implements ClientModInitializer {
 			if (config.see(item)) markDirty();
 			event = Optional.of(event.get().with(config.mode(item)));
 		}
-		if (event.isEmpty() || !config.wants(event.get())) return true;
+		if (event.isEmpty()) return true;
+		if (!config.wants(event.get())) {
+			countRoll(event.get());
+			return true;
+		}
 
 		// When too many are waiting the message simply shows up as usual.
-		if (!HUD.enqueue(event.get(), message)) return true;
-		return false;
+		if (HUD.enqueue(event.get(), message)) return false;
+		countRoll(event.get());
+		return true;
+	}
+
+	/** Called when the result can be seen, so that the dice statistics cannot spoil a running roll either. */
+	private static void countRoll(DropEvent event) {
+		if (event.kind() != DropEvent.Kind.DICE) return;
+		config.countRoll(event);
+		markDirty();
 	}
 
 	/** Whether the mod should react to the world: on SkyBlock, or anywhere if so configured. */
@@ -129,6 +141,7 @@ public final class HygambleClient implements ClientModInitializer {
 
 	/** Called when a real drop is shown, not before, so the recent drops page cannot spoil a running spin. */
 	static void remember(DropEvent event) {
+		countRoll(event);
 		config.realSpins++;
 		config.remember(event, System.currentTimeMillis());
 		markDirty();

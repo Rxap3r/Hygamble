@@ -1,7 +1,13 @@
 package dev.hygamble.pixel;
 
-/** A 16x16 picture, 0xAARRGGBB per pixel. */
-public record Sprite(int[] pixels) {
+/**
+ * A 16x16 picture, 0xAARRGGBB per pixel.
+ *
+ * @param skin for heads the 64x64 player skin they wear, otherwise null
+ */
+public record Sprite(int[] pixels, int[] skin) {
+	/** Width and height of a player skin. */
+	public static final int SKIN = 64;
 	public static final int SIZE = 16;
 	private static final String[] DYE = {
 			"................", "......kkkk......", "......kWWk......", ".....kkkkkk.....", "....kWccccDk....",
@@ -11,6 +17,17 @@ public record Sprite(int[] pixels) {
 
 	/** A coin for the jackpot shower. */
 	public static final Sprite COIN = coin();
+
+	public Sprite(int[] pixels) {
+		this(pixels, null);
+	}
+
+	/** A head with the given skin. Its flat picture shows it from the same angle as the inventory. */
+	public static Sprite head(int[] skin) {
+		Raster view = new Raster(SIZE, SIZE, SIZE / 2.0, SIZE / 2.0, 0, 0, 1);
+		view.head(Transform.IDENTITY.rotX(-0.5).rotY(-0.75).scale(0.98), skin);
+		return new Sprite(view.pixels, skin);
+	}
 
 	private static Sprite coin() {
 		int[] pixels = new int[SIZE * SIZE];

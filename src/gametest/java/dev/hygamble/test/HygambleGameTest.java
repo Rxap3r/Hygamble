@@ -7,6 +7,7 @@ import dev.hygamble.client.HygambleClient;
 import dev.hygamble.client.Icons;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.CustomDrop;
+import dev.hygamble.core.DiceLog;
 import dev.hygamble.core.ItemMode;
 import dev.hygamble.core.SlotGame;
 import dev.hygamble.core.Theme;
@@ -247,10 +248,36 @@ public class HygambleGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(c -> config().history.size() == remembered && config().realSpins == spins),
 					"a test drop was counted as a real one");
 
+			check(rolls(context) == 1, "the real roll was not counted, or something else was");
+			command(context, "/hygamble test dice");
+			context.waitFor(c -> HygambleClient.hud().revealed(), TIMEOUT);
+			context.waitTicks(16);
+			context.takeScreenshot("16_dice_loss");
+			context.waitFor(c -> !HygambleClient.hud().busy(), TIMEOUT);
+			check(rolls(context) == 1, "a test roll was counted");
+			// Rolls count even if they are not animated.
+			context.runOnClient(c -> config().dice = false);
+			send(world, "Your Archfiend Dice rolled a 2! Bonus: -60❤");
+			context.waitFor(c -> config().diceLogs.size() == 2, TIMEOUT);
+
+			command(context, "/hygamble test dungeon");
+			context.waitFor(c -> DungeonCards.spin() != null, TIMEOUT);
+			context.waitTicks(20);
+			for (int i = 0; i < 3; i++) {
+				context.getInput().pressKey(InputConstants.KEY_SPACE);
+				context.waitTicks(10);
+			}
+			context.waitFor(c -> DungeonCards.spin() == null || DungeonCards.spin().landed(Util.getMillis()), TIMEOUT);
+			context.waitTicks(16);
+			context.takeScreenshot("17_dungeon_test");
+			context.waitFor(c -> c.gui.screen() == null, TIMEOUT);
+
 			command(context, "/hygamble");
 			context.waitForScreen(CasinoScreen.class);
 			context.waitTicks(5);
 			context.waitForScreen(CasinoScreen.class);
+			context.clickScreenButton("History");
+			shot(context, "Dice profit", "18_dice_profit");
 			check(context.computeOnClient(c -> config().wagered) == 40_000, "wrong amount wagered");
 			context.setScreen(() -> null);
 		}
@@ -477,6 +504,10 @@ public class HygambleGameTest implements FabricClientGameTest {
 			return "";
 		});
 		check(problem.isEmpty(), page + ": " + problem);
+	}
+
+	private static int rolls(ClientGameTestContext context) {
+		return context.computeOnClient(c -> config().diceLogs.values().stream().mapToInt(DiceLog::rolls).sum());
 	}
 
 	private static void command(ClientGameTestContext context, String text) {

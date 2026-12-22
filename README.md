@@ -14,6 +14,7 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Focus mode.** While a spin runs, the rest of the HUD is hidden and reward jingles are muted, so nothing spoils the result. The HUD comes back when your health is low.
 - **History.** A page with your latest real drops.
 - **Custom drops.** Made-up items with your own odds, rolled on kills, blocks, fishing, slayers or dungeons. They exist only in this mod.
+- **Dice profit.** Counts your real Archfiend Dice rolls: coins spent and won, profit and average per roll.
 - **Casino.** Dice, dyes and slots with play money. No real coins are ever involved.
 
 Press `G` to open the menu, or to skip a running animation. `G` is only the default: change it in the mod under
@@ -22,7 +23,7 @@ Press `G` to open the menu, or to skip a running animation. `G` is only the defa
 | Command | Effect |
 | --- | --- |
 | `/hygamble` | Open the casino and settings |
-| `/hygamble test slots\|reel\|pet\|dye\|dice` | Preview a spin |
+| `/hygamble test slots\|reel\|pet\|dye\|dice\|highclassdice\|dungeon` | Preview a spin |
 | `/hygamble custom add <source> <oneIn> <name>` | Add a custom drop |
 | `/hygamble item auto\|off\|reel\|slots <item>` | Set the animation of one item |
 | `/hygamble custom list`, `/hygamble custom remove <name>` | Manage custom drops |
@@ -45,3 +46,5 @@ messages.
 ## License
 
 [MIT](LICENSE)
+
+The list of item looks comes from the [NotEnoughUpdates item repository](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT). Skins of heads are loaded by Minecraft itself from Mojang's server, as for any head in the game.

@@ -59,7 +59,10 @@ final class HygambleCommand {
 						.then(test("reel", "VERY RARE DROP! (Revenant Viscera) (+300 ✯ Magic Find)"))
 						.then(test("pet", "PET DROP! Baby Yeti (+300 ✯ Magic Find)"))
 						.then(test("dye", "WOW! %s found a Necron Dye!"))
-						.then(test("dice", "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤")))
+						.then(test("dice", "Your Archfiend Dice rolled a 5! Bonus: +90❤"))
+						.then(test("highclassdice", "Your High Class Archfiend Dice rolled a 6! Bonus: +300❤"))
+						.then(literal("dungeon").executes(c -> dungeon("Necron's Handle"))
+								.then(literal("empty").executes(c -> dungeon(null)))))
 				.then(items())
 				.then(literal("custom")
 						.then(literal("list").executes(c -> {
@@ -123,6 +126,12 @@ final class HygambleCommand {
 		config().customDrops.stream().map(d -> d.name)
 				.filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed)).forEach(builder::suggest);
 		return builder.buildFuture();
+	}
+
+	private static int dungeon(String prize) {
+		// As with the menu: only after the chat screen has closed.
+		Minecraft.getInstance().schedule(() -> DungeonCards.preview(prize));
+		return 1;
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> test(String name, String template) {

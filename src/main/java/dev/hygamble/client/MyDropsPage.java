@@ -45,7 +45,7 @@ final class MyDropsPage extends MenuPage {
 		for (int row = 0; row < customRows(); row++) {
 			CustomDrop drop = config.customDrops.get(row + scroll);
 			int y = CONTENT + row * LIST_ROW;
-			icon(graphics, Icons.get(drop.name), left + 9, y + 1, 1);
+			icon(graphics, drop.name, left + 9, y + 1, 1);
 			int space = right - 176 - left - 31;
 			fitted(graphics, font, drop.name, left + 31, y, space, 0xFF000000 | drop.color);
 			fitted(graphics, font, String.format("%s, 1 in %,d, found %,d", sourceName(drop.source), drop.oneIn, drop.found),

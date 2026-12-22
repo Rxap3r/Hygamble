@@ -51,6 +51,8 @@ public final class DungeonCards {
 
 	/** The covered menu, or null. */
 	private static AbstractContainerMenu menu;
+	/** The screen of a test, or null. */
+	private static Preview preview;
 	private static boolean run;
 	private static long openedAt;
 	private static List<Loot> loot = List.of();
@@ -72,8 +74,30 @@ public final class DungeonCards {
 	static void register() {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof AbstractContainerScreen<?> container) opened(container);
+			if (screen instanceof Preview) listen(screen);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(DungeonCards::tick);
+	}
+
+	/** Stands in for a reward menu, to try the cards without a dungeon. */
+	private static final class Preview extends Screen {
+		Preview() {
+			super(Component.literal("Dungeon cards"));
+		}
+
+		@Override
+		public boolean isPauseScreen() {
+			return false;
+		}
+	}
+
+	/** Deals the cards as a test. Nothing about it is remembered. */
+	static void preview(String item) {
+		uncover();
+		preview = new Preview();
+		Minecraft.getInstance().gui.setScreen(preview);
+		prize = item == null ? null : Dungeon.loot(item, 0xFFAA00, new Config());
+		deal(Util.getMillis());
 	}
 
 	/** A dungeon has just been finished. */
@@ -99,6 +123,10 @@ public final class DungeonCards {
 			openedAt = Util.getMillis();
 		}
 
+		listen(screen);
+	}
+
+	private static void listen(Screen screen) {
 		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
 			if (!covers(s)) return true;
 			if (HygambleClient.key().matchesMouse(event)) skip();
@@ -119,6 +147,7 @@ public final class DungeonCards {
 
 	/** Whether this screen is hidden behind the cards. */
 	public static boolean covers(Screen screen) {
+		if (preview != null) return screen == preview;
 		return menu != null && screen instanceof AbstractContainerScreen<?> container && container.getMenu() == menu;
 	}
 
@@ -128,6 +157,9 @@ public final class DungeonCards {
 	}
 
 	private static void uncover() {
+		Preview shown = preview;
+		preview = null;
+		if (shown != null && Minecraft.getInstance().gui.screen() == shown) Minecraft.getInstance().gui.setScreen(null);
 		menu = null;
 		spin = null;
 		prize = null;
@@ -141,7 +173,7 @@ public final class DungeonCards {
 			world = client.level;
 			newRun();
 		}
-		if (menu == null) return;
+		if (menu == null && preview == null) return;
 		// Closed before the end: nothing was revealed, so it plays again next time.
 		if (!covers(client.gui.screen())) {
 			uncover();
@@ -182,12 +214,19 @@ public final class DungeonCards {
 			return;
 		}
 		prize = best.orElse(null);
+		deal(now);
+	}
+
+	private static void deal(long now) {
+		Icons.refresh();
 		Entry entry = prize == null ? null : new Entry(prize.item(), prize.color());
-		spin = new CardSpin(entry, Math.max(1200, config.spinMillis * 2 / 5), now);
+		if (entry != null) Icons.prepare(List.of(entry));
+		spin = new CardSpin(entry, Math.max(1200, HygambleClient.config().spinMillis * 2 / 5), now);
 	}
 
 	/** Called once the contents are no secret any more. */
 	private static void finish() {
+		if (preview != null) return;
 		seen.add(key());
 		played = true;
 		if (run) runShown = true;

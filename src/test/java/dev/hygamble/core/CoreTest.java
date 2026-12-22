@@ -118,7 +118,7 @@ class CoreTest {
 			ReelSpin reel = new ReelSpin(new Entry("win", 1), Catalog.dyeEntries(), 1000, random);
 			reel.start(0);
 			assertEquals("win", reel.tiles().get((int) reel.position(1000)).label());
-			DiceSpin dice = new DiceSpin(1 + seed % 7, 1000);
+			DiceSpin dice = new DiceSpin(DiceKind.ARCHFIEND, 1 + seed % 7, 1000);
 			dice.start(0);
 			assertEquals(0, dice.remaining(1000));
 			SlotSpin slots = SlotSpin.jackpot(new Entry("win", 1), Catalog.dyeEntries(), 1000, random);
@@ -358,7 +358,7 @@ class CoreTest {
 	@Test
 	void theDieIsNeverCutOff() {
 		for (int face = 1; face <= 7; face++) {
-			DiceSpin spin = new DiceSpin(face, 3000);
+			DiceSpin spin = new DiceSpin(DiceKind.HIGH_CLASS, face, 3000);
 			Raster raster = Scenes.canvas(spin, 1);
 			spin.start(0);
 			for (int now = 0; now < 3000; now += 15) {
@@ -372,6 +372,45 @@ class CoreTest {
 				}
 			}
 		}
+	}
+
+	@Test
+	void diceProfitIsCountedPerKind(@TempDir Path folder) throws Exception {
+		Config config = new Config();
+		config.countRoll(parse("Your High Class Archfiend Dice rolled a 6! Bonus: +300❤").orElseThrow());
+		config.countRoll(parse("Your High Class Archfiend Dice rolled a 2! Bonus: -200❤").orElseThrow());
+		config.countRoll(parse("Your Archfiend Dice rolled a 1! Bonus: -120❤").orElseThrow());
+		Path file = folder.resolve("config.json");
+		config.save(file);
+		DiceLog high = Config.load(file).diceLogs.get(DiceKind.HIGH_CLASS);
+		assertEquals(2, high.rolls());
+		assertEquals(100_000_000 - 2 * 6_666_666, high.profit());
+		assertEquals(high.profit() / 2, high.average());
+		assertEquals(1, high.usedUp());
+		assertEquals(-666_666, Config.load(file).diceLogs.get(DiceKind.ARCHFIEND).profit());
+
+		Files.writeString(file, "{\"diceLogs\":{\"HIGH_CLASS\":{\"faces\":[1]},\"NONSENSE\":{}}}");
+		assertTrue(Config.load(file).diceLogs.isEmpty());
+		for (DiceKind kind : DiceKind.values()) {
+			for (int face = 1; face <= 6; face++) {
+				// Sides 0 and 1, 2 and 3, 4 and 5 are opposite and add up to seven.
+				assertEquals(kind.side(face) ^ 1, kind.side(7 - face));
+			}
+		}
+		assertEquals("+93.3M", DiceKind.coins(DiceKind.HIGH_CLASS.profit(6)));
+		assertEquals("-666.7k", DiceKind.coins(DiceKind.ARCHFIEND.profit(5)));
+	}
+
+	@Test
+	void everyBuiltInItemHasItsRealLook() throws Exception {
+		ItemTable table = ItemTable.read(Files.newInputStream(Path.of("src/main/resources/assets/hygamble/skyblock_items.tsv")));
+		List<String> missing = Catalog.ITEMS.stream().filter(i -> table.find(i).isEmpty() && !i.equals("Copper Dye")).toList();
+		assertEquals(List.of(), missing);
+		assertEquals("minecraft:stick", table.find("Necron's Handle").orElseThrow().model());
+		assertEquals(table.find("Null Atom"), table.find("3x Null Atom"));
+		assertFalse(table.find("Snake Rune I").orElseThrow().skin().isEmpty());
+		assertNotEquals(table.find("Archfiend Dice"), table.find("High Class Archfiend Dice"));
+		assertTrue(table.find("Lucky Sock").isEmpty());
 	}
 
 	private static List<String> fillerNames(String line) {

@@ -30,6 +30,8 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | The command is `/hygamble`; previews are named after what they show (`reel`, `slots`) | `/gamble` was too generic, "common" was unclear |
 | 2026-12-22 | Items passing by come from the same source as the drop | Items that can't drop there are confusing |
 | 2026-12-22 | Test spins never count in the history or statistics | They are not real drops |
+| 2026-12-22 | Item looks come from a built-in list and are drawn by the game | Follows resource packs; most items are paper with an item model |
+| 2026-12-22 | Dice profit counts only at the reveal, and also without an animation | Must not spoil a roll, but no roll may be missed |
 | 2026-12-22 | MIT license | Free to use, change and share |
 | 2026-12-22 | Test builds come from a "Build and test" run started by hand | They can be downloaded without a release |
 
@@ -69,7 +71,8 @@ owner picks it. Size: S = small, M = medium, L = large.
 
 - [ ] Trophy fish, mining finds and other messages the mod doesn't know yet. Collected with the
       "Unrecognised" list. (M)
-- [ ] The item's real picture from the inventory or chest, where the game shows it. (L)
+- [x] The item's real look, from a built-in list of item models and skins. (L)
+- [ ] Price of the dice themselves in the dice profit, entered by the player. (S)
 
 ### 1.3: your luck
 

@@ -31,11 +31,11 @@ final class HistoryPage extends MenuPage {
 		long now = System.currentTimeMillis();
 		for (int i = scroll * columns; i < config.history.size(); i++) {
 			int x = startX + i % columns * 58;
-			int y = 49 + (i / columns - scroll) * 58;
+			int y = CONTENT + (i / columns - scroll) * 58;
 			if (y + 56 > height - 12) break;
 			Config.Drop drop = config.history.get(i);
 			ThemedButton.slab(graphics, x, y, 56, 52, 3, Color.mix(config.theme.panel, drop.color, 0.22), drop.color);
-			icon(graphics, Icons.get(drop.name), x + 16, y + 4, 1.5F);
+			icon(graphics, drop.picture == null ? drop.name : drop.picture, x + 16, y + 4, 1.5F);
 			var lines = font.split(Component.literal(drop.name), 104);
 			small(graphics, lines.getFirst(), x + 28, y + 32, 0xFFFFFFFF);
 			if (lines.size() > 1) small(graphics, lines.get(1), x + 28, y + 37, 0xFFFFFFFF);
@@ -45,7 +45,7 @@ final class HistoryPage extends MenuPage {
 
 	@Override
 	int hidden() {
-		return (config.history.size() + recentColumns() - 1) / recentColumns() - Math.max(1, (height - 61) / 58);
+		return (config.history.size() + recentColumns() - 1) / recentColumns() - Math.max(1, (height - 77) / 58);
 	}
 
 	/** Half-size text, centred. */

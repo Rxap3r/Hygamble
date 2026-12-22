@@ -4,6 +4,7 @@ import dev.hygamble.core.CardSpin;
 import dev.hygamble.core.Catalog;
 import dev.hygamble.core.Config;
 import dev.hygamble.core.DiceGame;
+import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.Entry;
 import dev.hygamble.core.ReelSpin;
@@ -79,7 +80,7 @@ final class PlayPage extends MenuPage {
 		int face = game.roll(HygambleClient.RANDOM);
 		if (!settle(game.payout(face))) return;
 		diceGame = game;
-		start(new DiceSpin(face, 2600), DiceGame.faceColor(face));
+		start(new DiceSpin(game == DiceGame.HIGH_CLASS ? DiceKind.HIGH_CLASS : DiceKind.ARCHFIEND, face, 2600), DiceGame.faceColor(face));
 	}
 
 	private void rollDye() {

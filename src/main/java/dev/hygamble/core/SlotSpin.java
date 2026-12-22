@@ -48,6 +48,11 @@ public final class SlotSpin extends Spin {
 		return drums.get(drum).get(target(drum));
 	}
 
+	/** Every item on the drums. */
+	public List<Entry> tiles() {
+		return drums.stream().flatMap(List::stream).distinct().toList();
+	}
+
 	/** Tiles repeat before the start so the drum never shows a gap. */
 	public Entry tile(int drum, int index) {
 		List<Entry> tiles = drums.get(drum);

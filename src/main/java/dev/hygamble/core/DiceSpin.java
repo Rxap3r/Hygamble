@@ -4,14 +4,20 @@ package dev.hygamble.core;
 public final class DiceSpin extends Spin {
 	private static final int STEPS = 24;
 	private final int result;
+	private final DiceKind kind;
 
-	public DiceSpin(int result, int duration) {
+	public DiceSpin(DiceKind kind, int result, int duration) {
 		super(duration);
+		this.kind = kind;
 		this.result = result;
 	}
 
 	public int result() {
 		return result;
+	}
+
+	public DiceKind kind() {
+		return kind;
 	}
 
 	/** Runs from 1 when thrown to 0 at rest. */

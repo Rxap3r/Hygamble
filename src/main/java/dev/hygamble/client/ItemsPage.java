@@ -61,7 +61,7 @@ final class ItemsPage extends MenuPage {
 		for (int row = 0; row < shownItems.size(); row++) {
 			String item = shownItems.get(row);
 			int y = CONTENT + row * LIST_ROW;
-			icon(graphics, Icons.get(item), left + 9, y + 1, 1);
+			icon(graphics, item, left + 9, y + 1, 1);
 			fitted(graphics, font, item, left + 31, y + 5, right - 104 - left - 31, config.mode(item) == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
 		}
 		if (shownItems.isEmpty()) {

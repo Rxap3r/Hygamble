@@ -11,6 +11,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
 
 /** One page of the menu. It is made anew whenever the menu is opened or another page is chosen. */
 abstract class MenuPage {
@@ -115,8 +117,19 @@ abstract class MenuPage {
 		return slots ? "Slot machine: the big show with three drums." : "Quick reel: items slide past and stop at your drop.";
 	}
 
-	/** Draws the same picture the spins use, with a drop shadow for depth. */
-	static void icon(GuiGraphicsExtractor graphics, Sprite sprite, int x, int y, float size) {
+	/** Draws the real item where it is known, and otherwise the picture the spins use, with a drop shadow. */
+	static void icon(GuiGraphicsExtractor graphics, String name, int x, int y, float size) {
+		ItemStack stack = ItemLooks.stack(name).orElse(null);
+		// Until its skin is there, the game would show a head as a random player.
+		if (stack != null && (!stack.has(DataComponents.PROFILE) || Icons.get(name).skin() != null)) {
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(x, y);
+			graphics.pose().scale(size, size);
+			graphics.item(stack, 0, 0);
+			graphics.pose().popMatrix();
+			return;
+		}
+		Sprite sprite = Icons.get(name);
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(size, size);

@@ -204,8 +204,37 @@ public final class Raster {
 		return Math.max(1, (int) Math.round(size / cell));
 	}
 
+	/** A player head of about ten units, centred on the origin. */
+	public void head(Transform t, int[] skin) {
+		cube(t, skin, 0, 5);
+		cube(t, skin, 32, 5.4);
+	}
+
+	/** One layer of a head: the skin itself, or the hat around it 32 pixels further right. */
+	private void cube(Transform t, int[] skin, int layer, double h) {
+		double w = h * 2;
+		double[] down = {0, w, 0};
+		skinFace(t, skin, layer + 8, 8, new double[] {-h, -h, h}, new double[] {w, 0, 0}, down);
+		skinFace(t, skin, layer, 8, new double[] {-h, -h, -h}, new double[] {0, 0, w}, down);
+		skinFace(t, skin, layer + 16, 8, new double[] {h, -h, h}, new double[] {0, 0, -w}, down);
+		skinFace(t, skin, layer + 24, 8, new double[] {h, -h, -h}, new double[] {-w, 0, 0}, down);
+		skinFace(t, skin, layer + 8, 0, new double[] {-h, -h, -h}, new double[] {w, 0, 0}, new double[] {0, 0, w});
+		skinFace(t, skin, layer + 16, 0, new double[] {-h, h, -h}, new double[] {w, 0, 0}, new double[] {0, 0, w});
+	}
+
+	private void skinFace(Transform t, int[] skin, int x, int y, double[] o, double[] u, double[] v) {
+		face(t, o, u, v, 8, 8, (i, j) -> {
+			int color = skin[(y + j) * Sprite.SKIN + x + i];
+			return color >>> 24 < 128 ? 0 : Color.opaque(color & 0xFFFFFF);
+		}, true);
+	}
+
 	/** A sprite as little cubes, centred on the origin, one unit per pixel. */
 	public void item(Transform t, Sprite sprite, double thickness) {
+		if (sprite.skin() != null) {
+			head(t.rotX(-0.35).rotY(-0.5).scale(1.2), sprite.skin());
+			return;
+		}
 		double z = thickness / 2;
 		double half = Sprite.SIZE / 2.0;
 		double[] right = {Sprite.SIZE, 0, 0};

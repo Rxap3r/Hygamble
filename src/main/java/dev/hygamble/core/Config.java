@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -156,6 +157,8 @@ public class Config {
 
 	public static class Drop {
 		public String name = "";
+		/** Item to show if it is not the one in the name, or null. */
+		public String picture;
 		public int color;
 		/** Milliseconds since 1970. */
 		public long time;
@@ -164,10 +167,20 @@ public class Config {
 	public void remember(DropEvent event, long time) {
 		Drop drop = new Drop();
 		drop.name = event.kind() == DropEvent.Kind.DICE ? "Rolled a " + event.face() : event.item();
+		if (event.kind() == DropEvent.Kind.DICE) drop.picture = event.item();
 		drop.color = event.color();
 		drop.time = time;
 		history.addFirst(drop);
 		while (history.size() > MAX_HISTORY) history.removeLast();
+	}
+
+	/** Real rolls of the Archfiend Dice, by kind. */
+	public Map<DiceKind, DiceLog> diceLogs = new EnumMap<>(DiceKind.class);
+
+	/** Counts a real roll, whether or not it was animated. */
+	public void countRoll(DropEvent event) {
+		DiceKind kind = DiceKind.of(event.item());
+		diceLogs.computeIfAbsent(kind, k -> new DiceLog()).add(kind, event.face());
 	}
 
 	public static class ChatTrigger {
@@ -216,6 +229,13 @@ public class Config {
 		unrecognised.removeIf(Objects::isNull);
 		if (history == null) history = new ArrayList<>();
 		history.removeIf(d -> d == null || d.name == null);
+		Map<DiceKind, DiceLog> logs = new EnumMap<>(DiceKind.class);
+		if (diceLogs != null) {
+			diceLogs.forEach((kind, log) -> {
+				if (kind != null && log != null && log.faces != null && log.faces.length == 7) logs.put(kind, log);
+			});
+		}
+		diceLogs = logs;
 		if (theme == null) theme = Theme.FANTASY;
 		hudX = Math.clamp(hudX, 0, 1);
 		hudY = Math.clamp(hudY, 0, 1);

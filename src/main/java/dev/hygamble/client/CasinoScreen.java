@@ -31,7 +31,8 @@ public final class CasinoScreen extends Screen {
 		DICE(Tab.PLAY, "Dice", menu -> new PlayPage(menu, PlayPage.Game.DICE)),
 		DYES(Tab.PLAY, "Dyes", menu -> new PlayPage(menu, PlayPage.Game.DYES)),
 		SLOTS(Tab.PLAY, "Slots", menu -> new PlayPage(menu, PlayPage.Game.SLOTS)),
-		HISTORY(Tab.HISTORY, null, HistoryPage::new),
+		HISTORY(Tab.HISTORY, "Drops", HistoryPage::new),
+		DICE_PROFIT(Tab.HISTORY, "Dice profit", DicePage::new),
 		TYPES(Tab.DROPS, "Types", TypesPage::new),
 		ITEMS(Tab.DROPS, "Items", ItemsPage::new),
 		MINE(Tab.DROPS, "My drops", MyDropsPage::new),
@@ -175,7 +176,7 @@ public final class CasinoScreen extends Screen {
 			}
 		}
 
-		if (page.tab == Tab.PLAY || page.tab == Tab.DROPS) graphics.fill(left + 7, 60, right - 7, 61, line());
+		if (page.tab != Tab.SETTINGS) graphics.fill(left + 7, 60, right - 7, 61, line());
 		graphics.text(font, Component.literal("HYGAMBLE").withStyle(ChatFormatting.BOLD), left + 8, 11, 0xFF000000 | theme.text);
 		if (content instanceof PlayPage play) {
 			String coins = String.format("%,d play coins", play.balance());

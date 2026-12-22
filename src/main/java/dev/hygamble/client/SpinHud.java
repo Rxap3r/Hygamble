@@ -2,6 +2,7 @@ package dev.hygamble.client;
 
 import dev.hygamble.core.Catalog;
 import dev.hygamble.core.Config;
+import dev.hygamble.core.DiceKind;
 import dev.hygamble.core.DiceSpin;
 import dev.hygamble.core.DropEvent;
 import dev.hygamble.core.Entry;
@@ -48,8 +49,9 @@ public final class SpinHud {
 	}
 
 	static Spin spinFor(DropEvent event) {
+		Icons.refresh();
 		int millis = HygambleClient.config().spinMillis;
-		if (event.kind() == DropEvent.Kind.DICE) return new DiceSpin(event.face(), Math.max(1000, millis * 2 / 3));
+		if (event.kind() == DropEvent.Kind.DICE) return new DiceSpin(DiceKind.of(event.item()), event.face(), Math.max(1000, millis * 2 / 3));
 
 		Entry winner = new Entry(event.item(), event.color());
 		List<Entry> fillers = Catalog.fillers(event);
