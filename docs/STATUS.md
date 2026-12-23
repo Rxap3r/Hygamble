@@ -16,11 +16,18 @@ git log --oneline origin/main..origin/dev
 ## In progress
 
 - Version 0.10. Everything under **Unreleased** in `CHANGELOG.md` is built and passes the unit and in-game
-  tests. A test build with it is out; results from Hypixel are still to come.
+  tests.
+- Test build 26 (commit `17f85d5`) contains all of it. Feedback from Hypixel comes bit by bit. Waiting for results on:
+  - Croesus: one card game per run, with the best item of all its chests and the name of that chest
+  - cards coming only once per run or chest, also when closed early
+  - the Roughly Enough Items list hidden during the cards, and no dark flash on chests without cards
+  - the six side of both dice, and the count of rolls since the last six
 - Nothing has been released yet. The version in `gradle.properties` stays 0.9.0 until the first release.
 
 ## Next
 
+- If the cards say "Nothing this time" although a chest makes a profit: get the description of that chest and fix how
+  `Dungeon.cost` and `Dungeon.contents` read it.
 - Correct the patterns in `DropParser` with the results: the copied list from Drops → Unrecognised, drops
   with a wrong name, dungeon chests that open without the cards. Add each real line to the tests.
 - Then follow the roadmap in `docs/PROJECT_PLAN.md`.
@@ -51,6 +58,7 @@ git log --oneline origin/main..origin/dev
 ## Known bugs and open questions
 
 - With small spins, a new item can be seen in the inventory before the spin is over.
+- Which chests already had their cards is forgotten when the game restarts, so they can play once more.
 - A chest opened inside the dungeon is recognised at Croesus by its contents. If Hypixel writes them differently there,
   the run plays again.
 - The supported Minecraft version is in `gradle.properties` and also in `fabric.mod.json`; change both.

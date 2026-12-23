@@ -50,3 +50,16 @@ Which file does what, for finding things quickly. Update it when files move.
 `Scenes.draw` needs no Minecraft, so a small Java program outside the repository can render an animation frame
 by frame, for a picture or a video. The icon was drawn the same way with `Raster`. Item pictures and the font
 come from the game's files and must not be committed.
+
+## Building in a cloud session
+
+Java 21 is the default there, so point `JAVA_HOME` at 25. If Maven Central refuses downloads, use Google's copy of it
+through an init script outside the repository. Build and in-game test together take about 3 minutes:
+
+```bash
+echo "allprojects { repositories { maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' } } }" > /tmp/mirror.gradle
+```
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew build runClientGameTest --parallel --continue -I /tmp/mirror.gradle
+```

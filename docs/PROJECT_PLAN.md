@@ -23,6 +23,7 @@ animations use a small renderer of our own, so they keep the retro pixel look.
 | 2026-12-22 | Dungeon cards play once per run, and again only for great loot; the last card is the real one | Exciting without slowing every chest down |
 | 2026-12-22 | Kuudra chests open normally | Only dungeons were wanted |
 | 2026-12-22 | At Croesus one card game covers all chests of a run and shows the best of them; profit of 100,000 coins counts too | An empty Bedrock chest hid the profit in the Obsidian one |
+| 2026-12-22 | A chest counts as revealed once its cards are dealt, not at the end | Closing it early started the cards over each time |
 | 2026-12-22 | Dungeon cards are opened one by one, by click or key | The player should reveal them, not just watch |
 | 2026-12-22 | Real drops stop on covered tiles in the slot machine; casino slots stay open | Three equal drums gave the item away early; in the casino, watching for a match is the game |
 | 2026-12-22 | The Dark Fantasy machine says FORTUNE | It stands for every drop, not only Archfiend Dice |
