@@ -17,7 +17,8 @@ git log --oneline origin/main..origin/dev
 
 - Version 0.10. Everything under **Unreleased** in `CHANGELOG.md` is built and passes the unit and in-game
   tests.
-- Test build 26 (commit `17f85d5`) contains all of it except the Places page. Feedback from Hypixel comes bit by bit. Waiting for results on:
+- Test build 28 (commit `81e1e80`) contains all of it. Feedback from Hypixel comes bit by bit. Waiting for results on:
+  - the Places page: a switched-off place stays in chat, and items show the right place
   - Croesus: one card game per run, with the best item of all its chests and the name of that chest
   - cards coming only once per run or chest, also when closed early
   - the Roughly Enough Items list hidden during the cards, and no dark flash on chests without cards
