@@ -135,7 +135,7 @@ public final class DungeonCards {
 			menu = chest;
 			return;
 		}
-		if (HygambleClient.config().dungeon == Dungeon.Mode.OFF || runShown) return;
+		if (!HygambleClient.config().dungeonCards() || runShown) return;
 
 		// Also called when the window is resized, which must not start over.
 		if (menu != chest) {

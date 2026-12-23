@@ -52,6 +52,8 @@ the heading format `## [1.2.3] - YYYY-MM-DD`.
 - Long texts no longer run into the buttons next to them.
 - "Reel" is now called "Quick reel", and every setting and button explains itself when you point at it.
 - For a slayer drop, the items that pass by now come from the same boss. Before, they were a random mix.
+- New page **Drops → Places**: switch all drops of a place on or off at once, such as each slayer, dungeons, fishing, farming,
+  mining or Diana. The Items page shows where each item drops and can be searched by place.
 
 ## [0.9.0] - 2026-12-22
 

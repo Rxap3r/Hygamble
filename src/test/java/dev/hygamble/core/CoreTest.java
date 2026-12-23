@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.regex.Pattern;
@@ -230,6 +231,61 @@ class CoreTest {
 	}
 
 	@Test
+	void placesSwitchOffTheirDrops(@TempDir Path dir) throws Exception {
+		Config config = new Config();
+		config.minDropTier = 0;
+		DropEvent heart = parse("INSANE DROP! (Warden Heart) (+300% ✯ Magic Find)").orElseThrow();
+		assertTrue(config.wants(heart));
+		config.setPlace(DropPlace.ZOMBIE, false);
+		assertFalse(config.wants(heart));
+		assertTrue(config.wants(parse("INSANE DROP! (Judgement Core)").orElseThrow()));
+		assertTrue(config.wants(heart.with(ItemMode.SLOTS)), "a setting for one item beats its place");
+
+		// The pet drops from two places, so both have to be off.
+		DropEvent pet = parse("PET DROP! Enderman").orElseThrow();
+		config.setPlace(DropPlace.END, false);
+		assertTrue(config.wants(pet));
+		config.setPlace(DropPlace.ENDERMAN, false);
+		assertFalse(config.wants(pet));
+
+		config.setPlace(DropPlace.FISHING, false);
+		config.setPlace(DropPlace.FARMING, false);
+		config.setPlace(DropPlace.OTHER, false);
+		assertFalse(config.wants(parse("GREAT CATCH! You caught 20,000 Coins!").orElseThrow()));
+		assertFalse(config.wants(parse("RARE CROP! Cropie").orElseThrow()));
+		assertFalse(config.wants(parse("RARE DROP! Something New").orElseThrow()));
+		assertTrue(config.wants(parse("Your Archfiend Dice rolled a 6! Bonus: +300❤").orElseThrow()));
+		assertTrue(config.wants(parse("WOW! Steve found a Matcha Dye!").orElseThrow()));
+
+		assertTrue(config.dungeonCards());
+		config.setPlace(DropPlace.DUNGEONS, false);
+		assertFalse(config.dungeonCards());
+
+		Path file = dir.resolve("c.json");
+		config.save(file);
+		assertEquals(config.placesOff, Config.load(file).placesOff);
+		Files.writeString(file, "{\"placesOff\":[\"NOPE\",\"DIANA\"]}");
+		assertEquals(Set.of(DropPlace.DIANA), Config.load(file).placesOff);
+		Files.writeString(file, "{}");
+		assertTrue(Config.load(file).placesOff.isEmpty());
+	}
+
+	@Test
+	void knowsWhereItemsDrop() {
+		assertEquals(Set.of(DropPlace.ZOMBIE), DropPlace.of("3x Revenant Viscera"));
+		assertEquals(Set.of(DropPlace.ZOMBIE), DropPlace.of("◆ Snake Rune I"));
+		assertEquals(Set.of(DropPlace.BLAZE), DropPlace.of("High Class Archfiend Dice"));
+		assertEquals(Set.of(DropPlace.DUNGEONS), DropPlace.of("Shiny Necron's Handle"));
+		assertEquals(Set.of(DropPlace.DUNGEONS), DropPlace.of("Enchanted Book (One For All I)"));
+		assertEquals(Set.of(DropPlace.DIANA), DropPlace.of("Daedalus Stick"));
+		assertEquals(Set.of(DropPlace.MINING), DropPlace.of("Scatha"));
+		assertEquals(Set.of(DropPlace.FISHING), DropPlace.of("Baby Yeti"));
+		assertEquals(Set.of(DropPlace.END), DropPlace.of("Ender Dragon"));
+		assertEquals(Set.of(DropPlace.OTHER), DropPlace.of("Lucky Sock"));
+		assertTrue(new Config().items("diana").contains("Minos Relic"));
+	}
+
+	@Test
 	void learnsItemsOnceWhateverTheAmount() {
 		Config config = new Config();
 		assertTrue(config.see("3x Odd Thing"));
@@ -315,7 +371,9 @@ class CoreTest {
 				"dungeon", "sounds", "minDropTier", "spinMillis", "effects", "focus", "theme", "hudX", "hudY",
 				"hudScale", "small", "smallX", "smallY", "smallScale", "coins", "wagered", "won", "realSpins",
 				"customDrops", "chatTriggers", "itemModes", "seenItems", "history", "unrecognised", "prices", "diceLogs",
-				"rollCosts", "cardPace", "cardsWait")));
+				"rollCosts", "cardPace", "cardsWait", "placesOff")));
+		assertEquals(List.of("ZOMBIE", "SPIDER", "WOLF", "ENDERMAN", "BLAZE", "VAMPIRE", "DUNGEONS", "FISHING", "FARMING", "MINING",
+				"FORAGING", "END", "CRIMSON", "DIANA", "OTHER"), Stream.of(DropPlace.values()).map(Enum::name).toList());
 	}
 
 	@Test

@@ -18,6 +18,7 @@ Which file does what, for finding things quickly. Update it when files move.
 | `client/ActivityTracker.java` | Kills, blocks, fishing and runs, for the player's own drops |
 | `client/Icons.java`, `client/ItemLooks.java` | Which picture belongs to an item name: the real item, or a similar vanilla one |
 | `tools/item_table.py` | Makes `skyblock_items.tsv`, the item model and skin of every item. Run it again when new items are missing |
+| `core/DropPlace.java`, `tools/drop_places.py` | Where each item drops (`drop_places.tsv`), for the switches on the Places page. The script makes the list; run it again when items are missing |
 | `client/PriceLoader.java`, `core/Prices.java` | Downloads price lists and finds the price of an item |
 | `core/CountUp.java` | Timing of the coins that count up below a result |
 | `client/HygambleCommand.java` | The `/hygamble` commands |

@@ -10,10 +10,12 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -103,6 +105,29 @@ public class Config {
 			new CustomDrop("Handle of Nothing", CustomDrop.Source.DUNGEON, 50, 0xFF5555)));
 	public List<ChatTrigger> chatTriggers = new ArrayList<>();
 
+	/** Places whose drops do not spin. Only these are stored, so that a new place starts switched on. */
+	public Set<DropPlace> placesOff = EnumSet.noneOf(DropPlace.class);
+
+	public boolean placeOn(DropPlace place) {
+		return !placesOff.contains(place);
+	}
+
+	public void setPlace(DropPlace place, boolean on) {
+		if (on) placesOff.remove(place);
+		else placesOff.add(place);
+	}
+
+	/** A drop that can come from several places counts as long as one of them is on. */
+	private boolean placeWanted(DropEvent event) {
+		Set<DropPlace> places = DropPlace.of(event);
+		return places.isEmpty() || places.stream().anyMatch(this::placeOn);
+	}
+
+	/** Whether dungeon menus get their cards at all. */
+	public boolean dungeonCards() {
+		return dungeon != Dungeon.Mode.OFF && placeOn(DropPlace.DUNGEONS);
+	}
+
 	/** Settings of single items, by {@link #itemKey}. Items on AUTO are left out. */
 	public Map<String, ItemMode> itemModes = new TreeMap<>();
 	/** Names of items that turned up in chat, newest first. */
@@ -136,11 +161,13 @@ public class Config {
 		return true;
 	}
 
-	/** Every known item whose name contains the text: first the ones seen in chat, then the built-in list. */
+	/** Every known item whose name or place contains the text: first the ones seen in chat, then the built-in list. */
 	public List<String> items(String search) {
 		String text = search.strip().toLowerCase(Locale.ROOT);
 		return Stream.concat(seenItems.stream(), Catalog.ITEMS.stream())
-				.filter(i -> i.toLowerCase(Locale.ROOT).contains(text)).toList();
+				
+				.filter(i -> i.toLowerCase(Locale.ROOT).contains(text)
+						|| DropPlace.describe(i).toLowerCase(Locale.ROOT).contains(text)).toList();
 	}
 
 	/** Chat lines that look like a drop but fit no pattern, newest first. They never leave this computer by themselves. */
@@ -249,6 +276,9 @@ public class Config {
 		if (chatTriggers == null) chatTriggers = new ArrayList<>();
 		if (dungeon == null) dungeon = Dungeon.Mode.EVERY_RUN;
 		if (cardPace == null) cardPace = Dungeon.Pace.CLICK;
+		Set<DropPlace> off = EnumSet.noneOf(DropPlace.class);
+		if (placesOff != null) placesOff.stream().filter(Objects::nonNull).forEach(off::add);
+		placesOff = off;
 		if (itemModes == null) itemModes = new TreeMap<>();
 		itemModes.values().removeIf(Objects::isNull);
 		if (seenItems == null) seenItems = new ArrayList<>();
@@ -305,6 +335,7 @@ public class Config {
 
 	public boolean wants(DropEvent event) {
 		if (event.mode() != ItemMode.AUTO) return event.mode() != ItemMode.OFF;
+		if (!placeWanted(event)) return false;
 		return switch (event.kind()) {
 			case DROP -> drops && event.tier() >= minDropTier;
 			case PET -> pets;

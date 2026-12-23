@@ -4,6 +4,7 @@ import dev.hygamble.core.Config;
 import dev.hygamble.core.Theme;
 import dev.hygamble.pixel.Color;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -34,6 +35,7 @@ public final class CasinoScreen extends Screen {
 		HISTORY(Tab.HISTORY, "Drops", HistoryPage::new),
 		DICE_PROFIT(Tab.HISTORY, "Dice profit", DicePage::new),
 		TYPES(Tab.DROPS, "Types", TypesPage::new),
+		PLACES(Tab.DROPS, "Places", PlacesPage::new),
 		ITEMS(Tab.DROPS, "Items", ItemsPage::new),
 		DUNGEONS(Tab.DROPS, "Dungeons", DungeonPage::new),
 		MINE(Tab.DROPS, "My drops", MyDropsPage::new),
@@ -84,9 +86,12 @@ public final class CasinoScreen extends Screen {
 					.active = page.tab != tab || page == Page.NEW_DROP;
 		}
 		int x = left + 8;
-		for (Page p : Page.values()) {
-			if (p.tab != page.tab || p.title == null) continue;
-			int width = font.width(p.title) + 20;
+		List<Page> pages = Arrays.stream(Page.values()).filter(p -> p.tab == page.tab && p.title != null).toList();
+		int names = pages.stream().mapToInt(p -> font.width(p.title)).sum();
+		// Closer together where they would not fit otherwise.
+		int space = Math.clamp((right - left - 16 - names) / Math.max(1, pages.size()) - 2, 2, 20);
+		for (Page p : pages) {
+			int width = font.width(p.title) + space;
 			addRenderableWidget(new SubTab(x, 47, width, p.title, page == p || p == Page.MINE && page == Page.NEW_DROP, b -> open(p)));
 			x += width + 2;
 		}

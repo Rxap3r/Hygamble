@@ -107,6 +107,11 @@ public final class Catalog {
 				.findFirst().orElse(UNKNOWN_DYE);
 	}
 
+	/** Zombie, spider, wolf, enderman and blaze, in this order. */
+	static List<List<Entry>> slayers() {
+		return SLAYERS;
+	}
+
 	public static List<Entry> slayerDrops() {
 		return DROPS;
 	}

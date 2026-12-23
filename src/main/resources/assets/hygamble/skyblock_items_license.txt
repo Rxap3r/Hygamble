@@ -1,5 +1,7 @@
 The list in skyblock_items.tsv was made from the NotEnoughUpdates item repository
-(https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), which is under this license:
+(https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO), which is under the license below.
+The list in drop_places.tsv was made from the same repository and from the SkyHanni data repository
+(https://github.com/hannibal002/SkyHanni-REPO), Copyright (c) 2022 hannibal2, under the same license:
 
 MIT License
 

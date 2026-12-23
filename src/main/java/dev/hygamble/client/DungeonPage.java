@@ -1,7 +1,11 @@
 package dev.hygamble.client;
 
+import dev.hygamble.core.DropPlace;
+
 /** When the dungeon cards appear, and how they are played. */
 final class DungeonPage extends MenuPage {
+	private static final String PLACE_OFF = "No cards at the moment: Dungeons are switched off on the Places page.";
+
 	DungeonPage(CasinoScreen menu) {
 		super(menu);
 	}
@@ -9,7 +13,7 @@ final class DungeonPage extends MenuPage {
 	@Override
 	void init() {
 		int[] y = {CONTENT};
-		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Dungeon chests", () -> switch (config.dungeon) {
+		row(SettingRow.choice(left + 7, y[0], rowWidth(), "Dungeon chests", () -> !config.placeOn(DropPlace.DUNGEONS) ? PLACE_OFF : switch (config.dungeon) {
 			case EVERY_RUN -> "Three cards, once per run and for great or profitable loot.";
 			case GREAT_ONLY -> "Three cards to open, only if there is great loot inside.";
 			case OFF -> "Reward chests open normally.";
@@ -27,6 +31,6 @@ final class DungeonPage extends MenuPage {
 
 	@Override
 	String help(int mouseX, int mouseY) {
-		return "Point at a setting to see what it does.";
+		return !config.placeOn(DropPlace.DUNGEONS) ? PLACE_OFF : "Point at a setting to see what it does.";
 	}
 }

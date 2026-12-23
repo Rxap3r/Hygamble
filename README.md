@@ -7,6 +7,7 @@ Client-side Fabric mod for Minecraft 26.2 and Hypixel SkyBlock.
 - **Real drops become case openings.** Rare drops, pets, your own dyes, fishing catches, rare crops and Archfiend Dice rolls are held back from chat, spun on screen, then revealed. The outcome is always the one Hypixel sent.
 - **Real 3D in chunky pixels.** The rarest drops, pets and dyes get a slot machine, dice rolls get a rolling die and everything else gets a quick reel. The show grows with rarity, and the item's name flips in letter by letter with matching effects.
 - **Two designs.** Dark Fantasy and Neon Vegas, switchable in the settings, with a spin display you can move and resize.
+- **On and off by place.** One switch each for the slayers, dungeons, fishing, farming, mining, Diana and more. Items on none of the lists count as "Everything else".
 - **Settings per item.** Every known item can follow the general settings, stay off, or always use the reel or slot machine. New items are learned from chat.
 - **Unrecognised drops.** Chat lines that look like a drop but are not known yet are collected in the menu, ready to copy into a bug report. Nothing is sent anywhere, other players' messages are left out and your own name is replaced.
 - **Dungeon cards.** Once per run, three face-down cards cover the reward chest or the run's page at Croesus before the loot can be seen. Open them one by one by clicking or with Enter. The first two are blanks; the last one holds the great item, or the dearest one if a chest makes a profit. At Croesus the cards look through all chests of the run and say which one it is in. They come only once, also if you close them early.
@@ -48,6 +49,6 @@ messages.
 
 [MIT](LICENSE)
 
-The list of item looks comes from the [NotEnoughUpdates item repository](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT). Skins of heads are loaded by Minecraft itself from Mojang's server, as for any head in the game.
+The list of item looks comes from the [NotEnoughUpdates item repository](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT), and where items drop from there and the [SkyHanni data repository](https://github.com/hannibal002/SkyHanni-REPO) (MIT). Skins of heads are loaded by Minecraft itself from Mojang's server, as for any head in the game.
 
 Item prices are public lists from [Hypixel's Bazaar API](https://api.hypixel.net) and [hysky.de](https://hysky.de), the server of the [Skyblocker](https://github.com/SkyblockerMod/Skyblocker) mod. The mod downloads them at most every 20 minutes while you play SkyBlock and sends nothing about you. With **Show prices** off, it downloads nothing.

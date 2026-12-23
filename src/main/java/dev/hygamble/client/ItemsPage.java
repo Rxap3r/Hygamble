@@ -1,5 +1,6 @@
 package dev.hygamble.client;
 
+import dev.hygamble.core.DropPlace;
 import dev.hygamble.core.ItemMode;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,7 @@ final class ItemsPage extends MenuPage {
 	@Override
 	void init() {
 		EditBox search = new EditBox(font, left + 8, height - 47, right - left - 16, 18, Component.literal("Search items"));
-		search.setHint(Component.literal("Search items..."));
+		search.setHint(Component.literal("Search items or places..."));
 		search.setValue(query);
 		search.setResponder(text -> {
 			if (text.equals(query)) return;
@@ -62,7 +63,8 @@ final class ItemsPage extends MenuPage {
 			String item = shownItems.get(row);
 			int y = CONTENT + row * LIST_ROW;
 			icon(graphics, item, left + 9, y + 1, 1);
-			fitted(graphics, font, item, left + 31, y + 5, right - 104 - left - 31, config.mode(item) == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
+			fitted(graphics, font, item, left + 31, y, right - 104 - left - 31, config.mode(item) == ItemMode.OFF ? 0xFF777780 : 0xFFFFFFFF);
+			fitted(graphics, font, DropPlace.describe(item), left + 31, y + 10, right - 104 - left - 31, 0xFFAAAAAA);
 		}
 		if (shownItems.isEmpty()) {
 			graphics.centeredText(font, "Not on the list yet.", width / 2, CONTENT + 20, 0xFFAAAAAA);
@@ -76,14 +78,14 @@ final class ItemsPage extends MenuPage {
 			int row = (mouseY - CONTENT) / LIST_ROW;
 			if (row < shownItems.size()) {
 				return switch (config.mode(shownItems.get(row))) {
-					case AUTO -> "Default: spins or not, as chosen on the Types page.";
+					case AUTO -> "Default: spins or not, as chosen on the Types and Places pages.";
 					case OFF -> "Off: never spins, just a chat message.";
 					case REEL -> "Always spins. " + animationHelp(false);
 					case SLOTS -> "Always spins. " + animationHelp(true);
 				};
 			}
 		}
-		return "Default follows the Types page. Click a button to change it.";
+		return "Default follows the Types and Places pages. Click a button to change it.";
 	}
 
 	@Override

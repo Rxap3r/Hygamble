@@ -17,7 +17,7 @@ git log --oneline origin/main..origin/dev
 
 - Version 0.10. Everything under **Unreleased** in `CHANGELOG.md` is built and passes the unit and in-game
   tests.
-- Test build 26 (commit `17f85d5`) contains all of it. Feedback from Hypixel comes bit by bit. Waiting for results on:
+- Test build 26 (commit `17f85d5`) contains all of it except the Places page. Feedback from Hypixel comes bit by bit. Waiting for results on:
   - Croesus: one card game per run, with the best item of all its chests and the name of that chest
   - cards coming only once per run or chest, also when closed early
   - the Roughly Enough Items list hidden during the cards, and no dark flash on chests without cards
@@ -26,6 +26,7 @@ git log --oneline origin/main..origin/dev
 
 ## Next
 
+- Crystal Nucleus loot is not recognised. Needs the exact chat text of the loot list from a real run.
 - If the cards say "Nothing this time" although a chest makes a profit: get the description of that chest and fix how
   `Dungeon.cost` and `Dungeon.contents` read it.
 - Correct the patterns in `DropParser` with the results: the copied list from Drops → Unrecognised, drops
@@ -54,6 +55,7 @@ git log --oneline origin/main..origin/dev
 - Prices were downloaded inside the game, but not yet shown for a real drop. Items nobody sells or buys have none.
 - Dungeon cards for profit: reading the cost of a chest ("2,000,000 Coins") and "opened" at Croesus on the real server.
 - Custom drops from fishing, slayers and dungeons.
+- Places page: which place an item belongs to comes from public lists. Items missing there count as "Everything else".
 
 ## Known bugs and open questions
 
